@@ -78,8 +78,11 @@
 /* ------ Variables ------ */
 :root {
     --default-font: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    --uniforge-font: "Georgia", "Times New Roman", serif;
+
 
     /* Cores do Sistema */
+    --uniforge-red: #7f1d1d;
     --sys-info-color: #2b6cb0;
     --sys-warn-color: #ffd900;
     --sys-err-color: #ca1b1b;
@@ -278,12 +281,15 @@ input[type="password"]:focus {
     border: var(--focus-border);
 }
 
+textarea {
+    color: var(--text-color) !important;
+}
+
 input[type="text"]:not(.title)::placeholder,
 input[type="password"]::placeholder,
 textarea::placeholder {
-    color: var(--text-color);
-    font-style: italic;
-    opacity: 0.7;
+    font-style: italic !important;
+    opacity: 0.7 !important;
 }
 
 input.dial::-webkit-inner-spin-button {
@@ -346,6 +352,7 @@ button {
     transition: background-color 0.3s;
     height: fit-content;
     width: 10em;
+    user-select: none;
 }
 
 .list .item.selected,
@@ -355,6 +362,7 @@ button:not(:disabled):hover {
     box-shadow: var(--dark-text-highlight);
 }
 
+.world-dialog .sidebar .worlds-list li.selected,
 .list .item:hover {
     outline: 0.5px solid;
 }
@@ -503,36 +511,30 @@ input:checked+.slider::before {
     border: none;
     background: var(--color-b);
     margin-block: 2px;
-    -webkit-mask-image: linear-gradient(
-        to right,
-        transparent 0%,
-        black 20%,
-        black 80%,
-        transparent 100%
-    );
+    -webkit-mask-image: linear-gradient(to right,
+            transparent 0%,
+            black 20%,
+            black 80%,
+            transparent 100%);
 
-    mask-image: linear-gradient(
-        to right,
-        transparent 0%,
-        black 20%,
-        black 80%,
-        transparent 100%
-    );
+    mask-image: linear-gradient(to right,
+            transparent 0%,
+            black 20%,
+            black 80%,
+            transparent 100%);
 
-    clip-path: polygon(
-        0 50%,
-        15% 35%,
-        35% 10%,
-        50% 0,
-        65% 10%,
-        85% 35%,
-        100% 50%,
-        85% 65%,
-        65% 90%,
-        50% 100%,
-        35% 90%,
-        15% 65%
-    );
+    clip-path: polygon(0 50%,
+            15% 35%,
+            35% 10%,
+            50% 0,
+            65% 10%,
+            85% 35%,
+            100% 50%,
+            85% 65%,
+            65% 90%,
+            50% 100%,
+            35% 90%,
+            15% 65%);
 }
 
 .dot {
@@ -1365,12 +1367,12 @@ button.disabled:hover {
     margin-top: auto;
 }
 
-.tab.about-item {
+.tab.exit-item {
     background: var(--dark-color-b-T85);
     border-top: var(--tab-item-border);
 }
 
-.tab:not(.about-item)::before,
+.tab:not(.exit-item)::before,
 .tab:nth-child(2):not(.base-item)::before {
     content: '';
     display: block;
@@ -1394,8 +1396,8 @@ button.disabled:hover {
     mask-image: none;
 }
 
-.tab.about-item:hover {
-    background: var(--focus-detail-color);
+.tab.exit-item:hover {
+    background: var(--color-d);
 }
 
 #menuSidebar:not(:hover) .tab-title,
@@ -1783,7 +1785,7 @@ button.disabled:hover {
 
 }
 
-.container .header-bar:hover {
+.container .header-bar:not(.fixed):hover {
     cursor: grab;
 }
 
@@ -1926,6 +1928,7 @@ button.disabled:hover {
     border-radius: var(--default-border-radius);
     box-shadow: var(--dialog-shadow);
     margin: 0;
+    outline: none !important;
     padding: 0;
     z-index: 1101;
 }
@@ -1951,6 +1954,10 @@ button.disabled:hover {
     margin-block: 10px 5px;
 }
 
+.dialog .header-bar.fixed {
+    cursor: default !important;
+}
+
 .dialog .header-bar h2 {
     flex: 1;
     color: var(--text-color);
@@ -1959,6 +1966,7 @@ button.disabled:hover {
     font-size: 18px;
     font-weight: bold;
     text-shadow: none;
+    user-select: none;
 }
 
 .dialog .header-bar a {
@@ -2451,6 +2459,7 @@ button.disabled:hover {
     background: var(--dark-color-b);
     box-shadow: var(--small-shadow);
     color: var(--text-color);
+    user-select: none;
 }
 
 .dialog .buttons button:hover {
@@ -2466,6 +2475,10 @@ button.disabled:hover {
     height: 100%;
     background: rgba(0, 0, 0, 0.5);
     z-index: 1000;
+}
+
+.secure-dialog .hinted .input-hint p {
+    user-select: none;
 }
 
 .link-dialog.entries {
@@ -2498,6 +2511,279 @@ button.disabled:hover {
 .link-dialog .content .simple-tmce {
     max-height: none;
     height: var(--fill-height);
+}
+
+/* ------ Worlds Dialog ------ */
+.world-dialog {
+    gap: var(--big-gap-size);
+    height: var(--fill-height);
+}
+
+.world-dialog .sidebar {
+    border-bottom-right-radius: 0;
+    border-top-right-radius: 0;
+}
+
+.world-dialog .sidebar .header {
+    align-items: center;
+    width: var(--fill-width);
+}
+
+.world-dialog .sidebar .header .icon-container {
+    height: 128px;
+    width: 128px;
+}
+
+.world-dialog .sidebar .header .icon-container img {
+    height: var(--fill-height);
+}
+
+.world-dialog .sidebar .header .title {
+    color: var(--uniforge-red);
+    font-family: var(--uniforge-font);
+    font-size: var(--huge-size);
+    font-weight: bold;
+}
+
+.world-dialog .sidebar .separator {
+    height: 5px;
+}
+
+.world-dialog .sidebar .worlds-list {
+    width: var(--fill-width);
+}
+
+.world-dialog .sidebar .worlds-list li {
+    font-size: var(--default-size);
+}
+
+.world-dialog .sidebar h4 {
+    align-self: center;
+}
+
+.world-dialog .sidebar .flyer-button {
+    color: var(--light-text-color);
+}
+
+.world-dialog .sidebar .version-label {
+    align-self: center;
+    color: var(--title-color);
+    font-weight: bold;
+}
+
+.world-dialog .content .world-info {
+    flex: 1;
+    justify-items: center;
+    padding-inline: var(--default-gap-size);
+}
+
+.world-dialog .content .world-info .world-title {
+    flex: 0;
+    margin-top: 0;
+    align-self: center;
+}
+
+.world-dialog .content .world-info input[type="text"].world-title {
+    width: var(--fill-width);
+    font-size: var(--huge-size);
+}
+
+.world-dialog .content .world-info .world-description {
+    flex: 1;
+    margin-top: var(--default-gap-size);
+}
+
+.world-dialog .content .world-info textarea.world-description {
+    max-height: unset;
+    resize: none;
+}
+
+.world-dialog .world-info fieldset>div {
+    justify-content: center;
+}
+
+.world-dialog .world-info .world-options {
+    gap: var(--default-gap-size);
+    width: 65%;
+}
+
+.world-dialog .world-info .world-options .data-group {
+    flex: 1;
+}
+
+/* ------ Tutorial Dialog ------ */
+.dialog-overlay:has(+.dialog .main .tutorial-dialog) {
+    z-index: 99999;
+}
+
+.dialog.on-top:has(.main .tutorial-dialog) {
+    z-index: 100000;
+}
+
+.tutorial-dialog {
+    flex: 1;
+    overflow: auto;
+}
+
+.tutorial-dialog .tabs-options {
+    display: flex;
+    /* Variável para controlar o tamanho da ponta da seta e do encaixe */
+    --arrow-size: 16px;
+}
+
+.tutorial-dialog .tabs-options button {
+    height: 4em;
+    margin-block: 0;
+    position: relative;
+    border: none;
+    background-color: var(--background-color);
+    color: var(--color-b);
+    cursor: pointer;
+    padding: 12px 24px 12px calc(24px + var(--arrow-size));
+    margin-left: calc((var(--arrow-size) * -1) + var(--small-gap-size));
+    font-size: var(--small-size);
+    transition: background-color 0.2s, color 0.2s;
+
+    /* Desenha o encaixe negativo na esquerda e a ponta na direita */
+    clip-path: polygon(0% 0%,
+            calc(100% - var(--arrow-size)) 0%,
+            100% 50%,
+            calc(100% - var(--arrow-size)) 100%,
+            0% 100%,
+            var(--arrow-size) 50%);
+}
+
+.tutorial-dialog .tabs-options button:first-of-type {
+    margin-left: 0;
+    padding-left: 24px;
+    clip-path: polygon(0% 0%,
+            calc(100% - var(--arrow-size)) 0%,
+            100% 50%,
+            calc(100% - var(--arrow-size)) 100%,
+            0% 100%);
+}
+
+.tutorial-dialog .tabs-options button:last-of-type {
+    padding-right: 24px;
+    clip-path: polygon(0% 0%,
+            100% 0%,
+            100% 100%,
+            0% 100%,
+            var(--arrow-size) 50%);
+}
+
+.tutorial-dialog .tabs-options button:hover {
+    background-color: var(--dark-color-b);
+}
+
+.tutorial-dialog .tabs-options button.selected {
+    background-color: var(--color-b);
+    color: var(--text-color);
+    font-weight: bold;
+}
+
+.tutorial-dialog .content {
+    text-align: justify;
+    border: 1px solid var(--color-b);
+    border-radius: var(--default-border-radius);
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+    overflow-y: auto;
+    padding: var(--small-gap-size);
+}
+
+.tutorial-dialog .content section h2 {
+    margin-block: 5px;
+}
+
+.tutorial-dialog .content section blockquote h3,
+.tutorial-dialog .content section h3 {
+    color: var(--dark-color-b);
+    font-size: 1.5em;
+    -webkit-text-stroke: 0.3px var(--color-c-T85);
+}
+
+.tutorial-dialog .content section p {
+    font-size: var(--big-size);
+    margin-block: 0;
+}
+
+.tutorial-dialog .content section h2+p {
+    margin-top: 1em;
+}
+
+.tutorial-dialog .content section p:not(:first-of-type) {
+    text-indent: 1.5em;
+}
+
+.tutorial-dialog .content section ul li {
+    padding-bottom: 2px;
+}
+
+.tutorial-dialog .content section figure {
+    width: auto;
+    max-height: 350px;
+    padding: 5px;
+}
+
+.tutorial-dialog .content section figure img {
+    border-radius: var(--default-border-radius);
+
+    height: var(--fill-height);
+    max-height: 350px;
+
+    width: var(--fill-width);
+}
+
+.tutorial-dialog .content section figure figcaption {
+    text-align: center;
+    font-style: italic;
+    font-variant: small-caps;
+}
+
+.tutorial-dialog .content section figure,
+.tutorial-dialog .content section blockquote {
+    width: fit-content;
+    max-width: 45%;
+    margin-top: 0.5em;
+    margin-bottom: 0.5em;
+}
+
+.tutorial-dialog .content section figure[intent="left"],
+.tutorial-dialog .content section blockquote[intent="left"] {
+    float: left;
+    margin-right: 1.5em;
+    margin-left: 0;
+}
+
+.tutorial-dialog .content section figure[intent="right"],
+.tutorial-dialog .content section blockquote[intent="right"] {
+    float: right;
+    margin-left: 1.5em;
+    margin-right: 0;
+}
+
+.tutorial-dialog .content section blockquote {
+    padding: 2em;
+}
+
+.tutorial-dialog .content section blockquote h3 {
+    font-size: var(--huge-size);
+    font-variant: small-caps;
+    font-weight: bold;
+    margin-block: 0 0.5em;
+    text-align: center;
+
+    -webkit-text-stroke: 1px var(--dark-color-a-T85);
+}
+
+.tutorial-dialog .footer {
+    width: var(--fill-width);
+}
+
+.tutorial-dialog .footer .data-group.check {
+    flex: none;
+    width: 200px;
 }
 
 /* ------ Data Controls ------ */
@@ -2812,6 +3098,7 @@ ul.list li,
     z-index: 1;
 }
 
+.tutorial-dialog .tabs-options button,
 .tabs-control .tabs-options button {
     flex: 1;
     gap: var(--default-gap-size);
@@ -2822,12 +3109,13 @@ ul.list li,
     box-shadow: none;
 }
 
+.tutorial-dialog .tabs-options button:hover,
+.tutorial-dialog .tabs-options button.selected,
 .tabs-control .tabs-options button:hover,
 .tabs-control .tabs-options button.selected {
     color: var(--text-color);
     text-shadow: var(--button-text-hover-shadow);
 }
-
 
 .tabs-control .tabs-options button:first-of-type {
     border-top-left-radius: var(--default-border-radius);
@@ -2837,6 +3125,7 @@ ul.list li,
     border-top-right-radius: var(--default-border-radius);
 }
 
+.tutorial-dialog .tabs-options button,
 .tabs-control .tabs-options button * {
     align-self: center;
 }
@@ -2926,10 +3215,12 @@ ul.list li,
     width: var(--fill-width);
     align-items: center;
 }
+
 #settings .content .info-set .hotkey-list .hotkey-item span {
     flex: 2;
     font-size: var(--default-size);
 }
+
 #settings .content .info-set .hotkey-list .hotkey-item span:last-child {
     flex: 0;
     border: 1px solid var(--text-color);
@@ -2982,7 +3273,6 @@ ul.list li,
     resize: none;
     background-color: var(--light-background-color);
     border-radius: var(--default-border-radius);
-    color: var(--text-color);
     overflow-y: auto;
     height: 200px;
     padding: 5px;
@@ -4969,7 +5259,6 @@ hr.divider {
     font-family: 'Georgia', serif;
     font-size: var(--tmce-size);
     line-height: 1.25em;
-    color: var(--text-color);
     background: none;
     padding: 5px;
     height: 100%;
@@ -5001,6 +5290,7 @@ hr.divider {
     background: var(--light-background-color) !important;
 }
 
+.world-dialog .content textarea,
 .entries .infoview .infoview-content .infoview-list textarea,
 .simple-tmce {
     margin-block: 5px;
@@ -5052,6 +5342,11 @@ hr.divider {
 #tinymce div {
     margin: 0 0 10px 0;
     outline: none;
+}
+
+#tinymce h3,
+#tinymce p {
+    color: var(--text-color);
 }
 
 #tinymce .text-content blockquote {

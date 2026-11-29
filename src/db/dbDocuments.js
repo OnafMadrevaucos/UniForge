@@ -17,6 +17,7 @@ import TextImage from "../common/documents/textImage.mjs";
 import MapAtlas from "../common/documents/map.mjs";
 import MapElement from "../common/documents/mapElement.mjs";
 import Timeline from "../common/documents/timeline.mjs";
+import World from "../common/documents/world.mjs";
 
 /**
  * Classe para criar e gerenciar conjuntos (Sets) baseados em dados de um banco de dados.
@@ -46,7 +47,7 @@ export default class DBDocuments {
      */
     constructor(data) {
         this.calendars = this.createCalendarsMergedSet(data.calendars, data.calendarsMonths, data.calendarsDays);
-
+        
         this.tomes = this.createGenericSet(data.tomes, Tome);
         this.textImages = this.createGenericSet(data.textImages, TextImage);
         this.chapterTypes = this.createGenericSet(data.chapterTypes, ChapterType);

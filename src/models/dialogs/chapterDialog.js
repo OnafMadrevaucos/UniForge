@@ -92,11 +92,12 @@ export default class ChapterDialog extends BaseDialog {
               const iconItem = dialog.querySelector('.icon-item.selected');
 
               const data = {
+                wid: uniforge.world.wid,
                 tome: tomeSelect.value,
                 title: titleInput.value,
                 icon: iconItem ? iconItem.dataset.value : null,
                 type: typeSelect.value,
-                hasLineage: lineageSwitch.checked
+                hasLineage: lineageSwitch.checked ?? false
               };
 
               // Validação dos campos do Capítulo.

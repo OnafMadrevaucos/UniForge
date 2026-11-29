@@ -146,9 +146,9 @@ export default class SettingsForm extends BaseForm {
         };
     }
 
-    async prepareMetadata() {        
+    async prepareMetadata() {
         const filePath = uniforge.settings.get('leaflet.mainMetadata');
-        if(!filePath) return;
+        if (!filePath) return;
 
         const absolutePath = await uniforge.path.resolve(filePath);
 
@@ -225,7 +225,7 @@ export default class SettingsForm extends BaseForm {
 
         const editThemeButton = this.querySelector("#editThemeButton");
 
-        const themePath = localStorage.getItem('misc.themePath') || 'css/themes.css';
+        const themePath = uniforge.settings.get('misc.themePath') || 'css/themes.css';
         if (themePath?.includes('custom')) {
             editThemeButton.innerHTML = '<i class="fas fa-palette"></i';
             editThemeButton.dataset.tooltip = 'Editar Tema';
@@ -241,6 +241,9 @@ export default class SettingsForm extends BaseForm {
 
         themeSelector.value = selectedTheme;
         themeSelector.dispatchEvent(new Event('change'));
+
+        const showTutorialSwitch = this.querySelector('#showTutorial #checkbox');
+        showTutorialSwitch.checked = uniforge.settings.get('app.showTutorial') ?? true;
 
         this.sliders.monthSize = new Slider('monthSizeSlider', this.form, { min: 1, max: 50, step: 1, value: 30, linkedLabel: 'monthSizeSpan', tooltip: 'Dias do Mês', width: '100%' });
         this.sliders.monthSize.config();
@@ -259,7 +262,7 @@ export default class SettingsForm extends BaseForm {
     */
     async configureLeafletPanel() {
         const defaultMapInput = this.querySelector('#defaultMapInput');
-        const mid = uniforge.constants.leaflet.DEFAULT_OVERLAY; // Define o ID do mapa como o mapa padrão.
+        const mid = uniforge.constants.leaflet.DEFAULT_MID; // Define o ID do mapa como o mapa padrão.
         const defaultMap = uniforge.doc.maps.get(mid);
 
         if (!defaultMap) {
@@ -352,6 +355,9 @@ export default class SettingsForm extends BaseForm {
 
         const deleteThemeButton = this.querySelector("#deleteThemeButton");
         deleteThemeButton.addEventListener('click', (event) => { this.onDeleteThemeClick(event); });
+
+        const showTutorialSwitch = this.querySelector('#showTutorial #checkbox');
+        showTutorialSwitch.addEventListener('change', this.onShowTutorialChange.bind(this));
 
         const manageCalendarsButton = this.querySelector('#manageCalendarsButton');
         manageCalendarsButton.addEventListener('click', (event) => { this.onManageCalendarsClick(event); });
@@ -522,6 +528,17 @@ export default class SettingsForm extends BaseForm {
     }
 
     /**
+    * Configura o evento de controle da exibição da Caixa de Diálogo do Tutorial.
+    * @param {PointerEvent} event - O evento de clique no botão.
+    */
+    onShowTutorialChange(event) {
+        event.stopPropagation();
+        const checkbox = event.target;
+
+        uniforge.settings.set('app.showTutorial', checkbox.checked);
+    }
+
+    /**
     * Configura o evento de abertura do Gerenciador de Calendários.
     * @param {PointerEvent} event - O evento de clique no botão.
     */
@@ -543,15 +560,7 @@ export default class SettingsForm extends BaseForm {
 
         const form = new uniforge.forms.chapter(button, { callback: this.onChapterFormClose.bind(this) });
         form.show(true);
-    }
-
-    /**
-    * Configura o conteúdo da opção selecionada.
-    * @param {HTMLElement} panel - O elemento que representa o panel carregado.
-    */
-    onPanelSelect(panel) {
-        panel.classList.remove('hidden');
-    }
+    }    
 
     /**
     * Trata o evento de ativação de uma Conexão Externa.
@@ -755,7 +764,7 @@ export default class SettingsForm extends BaseForm {
         selectedButton.classList.add('selected');
 
         const selectedPanel = this.querySelector(`#${selectedButton.dataset.panel}`);
-        this.onPanelSelect(selectedPanel);
+        this._onPanelSelect(selectedPanel);
     }
 
     /**
@@ -793,7 +802,7 @@ export default class SettingsForm extends BaseForm {
             const selectedPanel = this.querySelector('#advancedPanel');
 
             this.msgBox.showInfo(`Query executada com sucesso. (${result.changes}) linhas alteradas.`);
-            this.onPanelSelect(selectedPanel);
+            this._onPanelSelect(selectedPanel);
             await this.refresh();
         }
     }
@@ -804,7 +813,7 @@ export default class SettingsForm extends BaseForm {
    */
     async onResetDatabaseClick(event) {
         event.stopPropagation();
-        const confirmed = await Dialogs.secureConfirm('Recriar Banco de Dados');
+        const confirmed = await Dialogs.secureConfirm('Recriar Banco de Dados', 'Resetar o banco de dados irá apagar permanentmente todos os dados registrados até o momento.');
         if (confirmed) {
             const commited = await this.db.resetDatabase();
             if (commited) {
@@ -818,13 +827,18 @@ export default class SettingsForm extends BaseForm {
 
     async onDefaultMapClick(event) {
         event.stopPropagation();
-        // Abre o diálogo de seleção da pasta.
-        const folderData = await FilePickerDialog.configDialog(null, { canUpload: false, hasCaption: false, onlyFolders: true, type: 'folder' });
 
-        if (folderData) {
-            const defaultMapInput = this.querySelector('#defaultMapInput');
-            defaultMapInput.value = folderData.path;
-            defaultMapInput.dataset.absulutePath = folderData.absolutePath;
+        try {
+            // Abre o diálogo de seleção da pasta.
+            const folderData = await FilePickerDialog.configDialog(null, { canUpload: false, hasCaption: false, onlyFolders: true, type: 'folder' });
+
+            if (folderData) {
+                const defaultMapInput = this.querySelector('#defaultMapInput');
+                defaultMapInput.value = folderData.path;
+                defaultMapInput.dataset.absulutePath = folderData.absolutePath;
+            }
+        } catch (error) {
+            if(error !== null) throw error;
         }
     }
 
@@ -855,6 +869,14 @@ export default class SettingsForm extends BaseForm {
         }
 
         uniforge.ctrls.progressDialog.close();
+    }
+
+    /**
+    * Configura o conteúdo da opção selecionada.
+    * @param {HTMLElement} panel - O elemento que representa o panel carregado.
+    */
+    _onPanelSelect(panel) {
+        panel.classList.remove('hidden');
     }
 
     async _saveTheme(theme, options = { isEdit: false }) {

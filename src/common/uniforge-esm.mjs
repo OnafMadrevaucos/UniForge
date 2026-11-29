@@ -58,6 +58,7 @@ const utils = {
     getFontAwesomeIcons: utilsEsm.helpers.getFontAwesomeIcons,
     formatFileSize: utilsEsm.helpers.formatFileSize,
     getSystemFonts: utilsEsm.helpers.getSystemFonts,
+    parallelFor: utilsEsm.helpers.parallelFor
 };
 
 const parser = {
@@ -112,7 +113,6 @@ console.log('UniForge | Gerando variável global \'uniforge\'...');
 */
 
 globalThis.uniforge = {
-
     /**
     * Referência às versões do UniForge.
     * 
@@ -234,9 +234,15 @@ globalThis.uniforge = {
     /**
     * Instância de gerenciamento das tooltips usada pela aplicação.
     * 
-    * @type {Utils.Tooltip}
+    * @property {Utils.Tooltip} misc    - Tooltip genérica usada por qualquer HTMLElement indicado.
+    * @property {LinkTooltip} link      - Tooltip específica para os links das Entradas no Códex.    
+    * 
+    * @type {Object}
     */
-    tooltip: utilsEsm.tooltip,
+    tooltips: {
+        misc: utilsEsm.tooltip,
+        link: null
+    },
 
     /**
     * Propriedade de gerenciamento dos temas usados pela aplicação.
@@ -320,7 +326,7 @@ globalThis.uniforge = {
     forms: Object.freeze({
         about: AboutForm,
         article: ArticleForm,
-        atlas: AtlasForm,
+        maps: AtlasForm,
         calendar: CalendarForm,
         chapter: ChapterForm,
         entity: EntityForm,
@@ -382,5 +388,23 @@ globalThis.uniforge = {
             label: '1'
         },
         era: 'd.T.'
+    },
+
+    /**
+     * Rotinas de registro padronizado de registro de logs do Sistema.
+    */
+    log: {
+        info: (message) => {
+            window.app.log(message);
+            console.log(`UniForge | ${message}`);
+        },
+        warn: (message, err) => {
+            window.app.log(message, err);
+            console.warn(`UniForge | ${message}\n${err.message}`);
+        },
+        error: (message, err) => {
+            window.app.log(message, err);
+            console.error(`UniForge | ${message}\n${err.message}`);
+        },
     }
 };

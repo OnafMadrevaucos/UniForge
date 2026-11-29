@@ -199,16 +199,19 @@ export default class ArticleForm extends BaseForm {
         const separator = document.createElement('div');
         separator.className = 'separator';
 
-        if (!entry.img && !entry.img) return null;
+        let imgURL = '';
 
-        if (entry.img) {
-            const imgURL = await uniforge.utils.blobToImage(entry.img, entry.data.ext);
-
-            const img = document.createElement('img');
-            img.src = imgURL;
-
-            div.appendChild(img);
+        if (!entry.img) {
+            imgURL = uniforge.urls.blankImg;
         }
+        else {
+            imgURL = await uniforge.utils.blobToImage(entry.img, entry.data.ext);
+        }
+
+        const img = document.createElement('img');
+        img.src = imgURL;
+
+        div.appendChild(img);
 
         const flavorSpan = document.createElement('div');
         flavorSpan.classList.add('flavor-field');

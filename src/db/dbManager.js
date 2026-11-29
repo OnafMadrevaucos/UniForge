@@ -11,6 +11,7 @@ export default class DBManager {
                 createDaysTable: () => this.createDaysTable(),
                 createEntryTypeTable: () => this.createEntryTypeTable(),
                 createRelevanceTable: () => this.createRelevanceTable(),
+                createWorldsTable: () => this.createWorldsTable(),
                 createChapterTable: () => this.createChapterTable(),
                 createSectionTable: () => this.createSectionTable(),
                 createEntryTable: () => this.createEntryTable(),
@@ -40,6 +41,7 @@ export default class DBManager {
                 deleteDaysTable: () => this.deleteDaysTable(),
                 deleteEntryTypeTable: () => this.deleteEntryTypeTable(),
                 deleteRelevanceTable: () => this.deleteRelevanceTable(),
+                deleteWorldsTable: () => this.deleteWorldsTable(),
                 deleteChapterTable: () => this.deleteChapterTable(),
                 deleteSectionTable: () => this.deleteSectionTable(),
                 deleteEntryTable: () => this.deleteEntryTable(),
@@ -219,6 +221,10 @@ export default class DBManager {
                 execute: () => this.createTomeTable()
             },
             {
+                label: 'Criando tabela de Mundos.',
+                execute: () => this.createWorldsTable()
+            },
+            {
                 label: 'Criando tabela de Capítulos.',
                 execute: () => this.createChapterTable()
             },
@@ -335,6 +341,153 @@ export default class DBManager {
     }
 
     /**
+     * Reconstrói o banco de dados executando sequencialmente
+     * as operações de criação e população das tabelas.
+     *
+     * @param {Object} options - Opções da construção.
+     * @param {boolean} options.commit - Indica se a transação deve ser confirmada ao final da construção.
+     * @param {Function} options.onProgress - Callback de progresso.
+     * @returns {Promise<boolean}} Resultado da construção.
+    */
+    async repareDatabase({ commit = true, onProgress = null, missingTables = [] } = {}) {
+        const steps = [
+            {
+                label: 'Criando tabela de tipos de Entrada.',
+                execute: () => this.createEntryTypeTable(false)
+            },
+            {
+                label: 'Criando tabela de Relevâncias.',
+                execute: () => this.createRelevanceTable(false)
+            },
+            {
+                label: 'Criando tabela de imagens.',
+                execute: () => this.createTextImagesTable()
+            },
+            {
+                label: 'Criando tabela de Tomos.',
+                execute: () => this.createTomeTable()
+            },
+            {
+                label: 'Criando tabela de Mundos.',
+                execute: () => this.createWorldsTable()
+            },
+            {
+                label: 'Criando tabela de Capítulos.',
+                execute: () => this.createChapterTable()
+            },
+            {
+                label: 'Criando tabela de tipos de Capítulos.',
+                execute: () => this.createChapterTypeTable()
+            },
+            {
+                label: 'Criando tabela de Seções.',
+                execute: () => this.createSectionTable()
+            },
+            {
+                label: 'Criando tabela de Entradas.',
+                execute: () => this.createEntryTable()
+            },
+            {
+                label: 'Criando tabela de Eventos.',
+                execute: () => this.createEventTable()
+            },
+            {
+                label: 'Criando tabela de Linhagens.',
+                execute: () => this.createLineageTreeTable()
+            },
+            {
+                label: 'Criando tabela de tipos de Linhagens.',
+                execute: () => this.createLineageTypeTable()
+            },
+            {
+                label: 'Criando tabela de entradas de Linhagens.',
+                execute: () => this.createLineageTreeEntriesTable()
+            },
+            {
+                label: 'Criando tabela de Mapas.',
+                execute: () => this.createMapTable()
+            },
+            {
+                label: 'Criando tabela de Elementos de Mapas.',
+                execute: () => this.createMapElementsTable()
+            },
+            {
+                label: 'Criando tabela de Linhas do Tempo.',
+                execute: () => this.createTimelineTable()
+            },
+            {
+                label: 'Criando tabela de Eventos da Linha do Tempo.',
+                execute: () => this.createTimelineEventsTable()
+            },
+
+
+            {
+                label: 'Criando tabela de Calendários.',
+                execute: () => this.createCalendarTable()
+            },
+            {
+                label: 'Criando tabela de Dias dos Calendários.',
+                execute: () => this.createDaysTable()
+            },
+            {
+                label: 'Criando tabela de Meses dos Calendários.',
+                execute: () => this.createMonthsTable()
+            },
+
+
+            {
+                label: 'Populando tabela de Tomos.',
+                execute: () => { if (missingTables.includes('tome')) this.populateTomeTable(); }
+            },
+            {
+                label: 'Populando tabela de tipos de Capítulos.',
+                execute: () => { if (missingTables.includes('chapter')) this.populateChapterType(); }
+            },
+            {
+                label: 'Populando tabela de tipos de Entradas.',
+                execute: () => { if (missingTables.includes('entryType')) this.populateEntryTypeTable(); }
+            },
+            {
+                label: 'Populando tabela de Relevâncias.',
+                execute: () => { if (missingTables.includes('relevance')) this.populateRelevanceTable(); }
+            }
+        ];
+
+        const total = steps.length;
+
+        try {
+            if (commit) await this.beginTransaction(); // Abre transação.
+
+            for (let index = 0; index < total; index++) {
+                const step = steps[index];
+
+                onProgress?.({
+                    value: Math.round((index / total) * 100),
+                    message: step.label,
+                    current: index + 1,
+                    total
+                });
+
+                await step.execute();
+            }
+
+            if (commit) await this.commitTransaction(); // Comita a transação.
+
+            await onProgress?.({
+                value: 100,
+                message: 'Banco de dados configurado com sucesso.',
+                current: total,
+                total
+            });
+
+            return true;
+        } catch (error) {
+            await this.rollbackTransaction(error);
+            throw error;
+        }
+    }
+
+    /**
      * Reseta o banco de dados, deletando todas as tabelas e recriando-as com seus índices e constraints.
      * @returns {Promise<boolean>} - true se a operação for bem sucedida, false caso contrário.
     */
@@ -347,6 +500,7 @@ export default class DBManager {
             'DROP TABLE IF EXISTS _textImages',
             'DROP TABLE IF EXISTS _timelineEvent',
             'DROP TABLE IF EXISTS tome',
+            'DROP TABLE IF EXISTS worlds',
             'DROP TABLE IF EXISTS chapter',
             'DROP TABLE IF EXISTS section',
             'DROP TABLE IF EXISTS entry',
@@ -392,6 +546,35 @@ export default class DBManager {
     }
 
     /**
+     * Adiciona um novo Mundo na tabela `worlds`.
+     * 
+     * @param {Object} data             - Dados do Mundo a ser adicionado.
+     * @param {string} data.title       - Título do Mundo.
+     * @param {string} data.description - Descrição do Mundo.
+     * @param {boolean} data.hasMap    - Indica se o Mundo usa Mapas ou não.
+     * 
+     * @returns {Promise<Object>} - Resultado da execução do comando, incluindo o ID da Seção adicionada.
+    */
+    async addWorld(data) {
+        let query = 'INSERT INTO worlds (wid, title, description, theme, hasMap) VALUES (?,?,?,?,?);';
+        const params = [];
+
+        const wid = (!data.wid || data.wid.isEmpty()) ? this.generateID() : data.wid;
+
+        params.push(wid);
+        params.push(data.title);
+        params.push(data.description);
+        params.push(data.theme);
+        params.push(Number(data.hasMap));
+
+        const result = await this.execQuery(query, params);
+        result.lastInsertRowid = wid;
+        this.results = result;
+
+        return this.result;
+    }
+
+    /**
      * Adiciona uma nova capítulo na tabela `chapter`.
      * 
      * @param {Object} data             - Dados do capítulo a ser adicionado.
@@ -404,12 +587,13 @@ export default class DBManager {
      * @returns {Promise<Object>} - Resultado da execução do comando, incluindo o ID do capítulo adicionado.
     */
     async addChapter(data) {
-        let query = 'INSERT INTO chapter (cid, tome, title, icon, type, hasLineage) VALUES (?,?,?,?,?,?);';
+        let query = 'INSERT INTO chapter (cid, wid, tome, title, icon, type, hasLineage) VALUES (?,?,?,?,?,?,?);';
         let params = [];
 
         const cid = (!data.cid || data.cid.isEmpty()) ? this.generateID() : data.cid;
 
         params.push(cid);
+        params.push(data.wid);
         params.push(data.tome);
         params.push(data.title);
         params.push(data.icon);
@@ -469,7 +653,7 @@ export default class DBManager {
      * @returns {Promise<Object>} - Resultado da execução do comando, incluindo o ID da entrada adicionada.
     */
     async addEntry(data) {
-        let query = 'INSERT INTO entry (eid, sid, etid, title, flavor, htmlString, img, ext, isDraft) VALUES (?,?,?,?,?,?,?,?,?);';
+        let query = 'INSERT INTO entry (eid, sid, etid, title, flavor, htmlString, img, ext, infoData, isDraft) VALUES (?,?,?,?,?,?,?,?,?,?);';
         let params = [];
 
         const eid = (!data.eid || data.eid.isEmpty()) ? this.generateID() : data.eid;
@@ -554,10 +738,11 @@ export default class DBManager {
      * @returns {Promise<Object>} - Resultado da execução do comando.
     */
     async addCalendar(data) {
-        let query = 'INSERT INTO calendars (label, prefix, suffix) ';
-        query += 'VALUES (?,?,?);';
+        let query = 'INSERT INTO calendars (wid, label, prefix, suffix) ';
+        query += 'VALUES (?,?,?,?);';
         const params = [];
 
+        params.push(data.wid);
         params.push(data.label);
         params.push(data.prefix);
         params.push(data.suffix);
@@ -791,14 +976,40 @@ export default class DBManager {
     }
 
     /**
-     * Atualiza uma seção no banco de dados com base nos dados fornecidos.
+    * Atualiza um Mundo no banco de dados com base nos dados fornecidos.
+    * 
+    * @param {World} data                  - Dados do Mundo a serem atualizados.
+    * @param {string} data.wid             - Identificador do Mundo.
+    * @param {string} data.title           - Título do Mundo.
+    * @param {string} data.description     - Descrição do Mundo.
+    * @param {boolean} data.hasMap         - Indica se o Mundo utiliza Mapas ou não.
+    * 
+    * @returns {Promise<Object>} - Resultado da execução do comando de atualização.
+   */
+    async updateWorld(data) {
+        const updateSet = this.buildUpdateSet([
+            ['title', data.title],
+            ['description', data.description],
+            ['theme', data.theme],
+            ['hasMap', Number(data.hasMap)],
+        ]);
+
+        let query = `UPDATE worlds SET ${updateSet} WHERE wid = ?`;
+        let params = [data.wid];
+        this.results = await this.execQuery(query, params);
+
+        return this.result;
+    }
+
+    /**
+     * Atualiza uma Seção no banco de dados com base nos dados fornecidos.
      * 
-     * @param {Object} data - Dados da seção a serem atualizados.
-     * @param {string} data.sid - ID da seção a ser atualizada.
-     * @param {string} data.cid - ID da categoria associada à seção.
-     * @param {string} data.title - Título da seção.
-     * @param {string} data.htmlString - String HTML a ser associada à seção.
-     * @param {boolean} data.isDraft - Indica se a seção é um rascunho.
+     * @param {Section} data            - Dados da Seção a serem atualizados.     * 
+     * @param {string} data.sid         - ID da Seção a ser atualizada.
+     * @param {string} data.cid         - ID da categoria associada à Seção.
+     * @param {string} data.title       - Título da Seção.
+     * @param {string} data.htmlString  - String HTML a ser associada à Seção.
+     * @param {boolean} data.isDraft    - Indica se a Seção é um rascunho.
      * 
      * @returns {Promise<Object>} - Resultado da execução do comando de atualização.
     */
@@ -818,18 +1029,19 @@ export default class DBManager {
     }
 
     /**
-     * Atualiza uma entrada no banco de dados com base nos dados fornecidos.
+     * Atualiza uma Entrada no banco de dados com base nos dados fornecidos.
      * 
-     * @param {Object} data - Dados da entrada a serem atualizados.
-     * @param {string} data.sid - ID da seção associada à entrada.
-     * @param {string} data.etid - ID do tipo de entrada.
-     * @param {string} data.title - Título da entrada.
-     * @param {string} data.flavor - Texto de descrição ou sabor.
-     * @param {string} data.htmlString - String HTML a ser associada à entrada.
-     * @param {string|Buffer} [data.rawData] - Dados binários da imagem associada, opcional.
-     * @param {string} [data.ext='jpeg'] - Extensão da imagem, padrão é 'jpeg'.
-     * @param {boolean} data.isDraft - Indica se a entrada é um rascunho.
-     * @param {string} data.eid - ID da entrada a ser atualizada.
+     * @param {Entry} data                      - Dados da Entrada a serem atualizados.
+     * @param {string} data.eid                 - Identificador da Entrada.
+     * @param {string} data.sid                 - ID da Seção associada à Entrada.
+     * @param {string} data.etid                - ID do tipo de Entrada.
+     * @param {string} data.title               - Título da Entrada.
+     * @param {string} data.flavor              - Texto de descrição ou sabor.
+     * @param {string} data.htmlString          - String HTML a ser associada à Entrada.
+     * @param {string|Buffer} [data.rawData]    - Dados binários da imagem associada, opcional.
+     * @param {string} [data.ext='jpeg']        - Extensão da imagem, padrão é 'jpeg'.
+     * @param {boolean} data.isDraft            - Indica se a Entrada é um rascunho.
+     * @param {string} data.eid                 - ID da Entrada a ser atualizada.
      * 
      * @returns {Promise<Object>} - Resultado da execução do comando de atualização.
     */
@@ -1107,8 +1319,65 @@ export default class DBManager {
     }
 
     /**
+     * Deleta o Mundo com o ID especificado e todos os seus Capítulos.
+     * @param {string} wid - O ID do Mundo a ser deletado.
+     * @returns {Promise<Object>} A resposta do banco de dados, com as queries executadas para deletar a Seção e as Entradas.
+     */
+    async deleteWorld(wid) {
+        let query = 'DELETE FROM worlds WHERE wid = ?;';
+        const params = [wid];
+
+        try {
+            this.beginTransaction();
+
+            this.results = await this.execQuery(query, params);
+
+            const chapters = await this.getAllWorldChapters(wid);
+            for (let chapter of chapters) {
+                await this.deleteChapter(chapter.cid);
+            }
+
+            this.commitTransaction();
+        } catch (error) {
+            this.rollbackTransaction(error);
+        }
+
+        return this.results;
+    }
+
+    /**
+     * Deleta o Capítulo com o ID especificado e todas as suas Seções.
+     * @param {number} cid - O ID da Seção a ser deletada.
+     * @param {boolean} [openTransaction=true] - Indica se é necessário abrir uma transação com o Banco de Dados ou não ('true' por padrão).
+     * @returns {Promise<Object>} A resposta do banco de dados, com as queries executadas para deletar o Capítulo e as Seções.
+     */
+    async deleteChapter(cid, openTransaction = true) {
+        let query = 'DELETE FROM chapter WHERE cid = ?;';
+        const params = [cid];
+
+        try {
+            if (openTransaction) this.beginTransaction();
+
+            this.results = await this.execQuery(query, params);
+
+            const sections = await this.getAllChaptersSections(cid);
+            // Exclui todas as Seções em paralelo para o caso de haver vários registros em um Capítulo, para o caso de um Mundo antigo.
+            uniforge.utils.parallelFor(sections, async (section) => {
+                await this.deleteSection(section.sid);
+            });
+
+            if (openTransaction) this.commitTransaction();
+        } catch (error) {
+            this.rollbackTransaction(error);
+        }
+
+        return this.results;
+    }
+
+    /**
      * Deleta a Seção com o ID especificado e todas as suas Entradas, Eventos e Linhagens.
      * @param {number} sid - O ID da Seção a ser deletada.
+     * @param {boolean} [openTransaction=true] - Indica se é necessário abrir uma transação com o Banco de Dados ou não ('true' por padrão).
      * @returns {Promise<Object>} A resposta do banco de dados, com as queries executadas para deletar a Seção e as Entradas.
      */
     async deleteSection(sid) {
@@ -1116,7 +1385,7 @@ export default class DBManager {
         const params = [sid];
 
         try {
-            this.beginTransaction();
+            if (openTransaction) this.beginTransaction();
 
             this.results = await this.execQuery(query, params);
 
@@ -1129,7 +1398,7 @@ export default class DBManager {
             query = 'DELETE FROM lineageTree WHERE sid = ?;'
             this.results = await this.execQuery(query, params);
 
-            this.commitTransaction();
+            if (openTransaction) this.commitTransaction();
         } catch (error) {
             this.rollbackTransaction(error);
         }
@@ -1314,11 +1583,26 @@ export default class DBManager {
     }
 
     /**
-     * Obtém um Capítulo.
+     * Obtém o Mundo do Identificador informado.
      * 
      * @async
-     * @param {string} cid - Identificador do Capítulo.
-     * @returns {Object} - O Capítulo com suas informações ou null se não encontrado.
+     * @param {string} wid  - Identificador do Mundo.
+     * @returns {Object}    - O Mundo com suas informações ou null se não encontrado.
+     */
+    async getWorld(wid) {
+        let query = 'SELECT * FROM worlds WHERE wid = ?';
+        const params = [wid];
+
+        this.results = await uniforge.sql.query(query, params);
+        return this.result.first();
+    }
+
+    /**
+     * Obtém o Capítulo do Identificador informado.
+     * 
+     * @async
+     * @param {string} cid  - Identificador do Capítulo.
+     * @returns {Object}    - O Capítulo com suas informações ou null se não encontrado.
      */
     async getChapter(cid) {
         let query = 'SELECT * FROM chapter AS C WHERE C.cid = ?';
@@ -1636,6 +1920,52 @@ export default class DBManager {
     }
 
     /**
+     * Recupera todos os Mundos.
+     * @return {Promise<Array<Object>>} Retorna um array de objetos com as informações de cada Mundo.
+     * @property {string} _id           - ID do Mundo.
+     * @property {string} _label        - Título do Mundo.
+     * @property {string} wid           - ID do Mundo.
+     * @property {string} title         - Título do Mundo.
+     * @property {string} description   - Descrição do Mundo.
+     * @property {boolean} hasMap       - Indica se o Mundo utiliza Mapas.
+     */
+    async getAllWorlds() {
+        try {
+            const query = 'SELECT * FROM worlds ORDER BY title';
+
+            this.results = await uniforge.sql.query(query);
+            return this.result.map(row => ({
+                _id: row.wid,
+                _label: row.title,
+                ...row
+            }));
+        } catch (error) {
+            console.error(error);
+        }
+    }
+    /**
+     * Recupera todos os Capítulos de um Mundo.
+     * @param {string} wid              - Identificador do Mundo.
+     * @return {Promise<Array<Object>>} - Retorna um array de objetos com as informações de cada Capítulo do Mundo.
+     * @property {string} origin        - ID do Mundo de origem.
+     * @property {string} cid           - ID do Capítulo.
+     */
+    async getAllWorldChapters(wid) {
+        try {
+            const query = 'SELECT * FROM chapter WHERE wid = ? ORDER BY title';
+            const params = [wid];
+
+            this.results = await uniforge.sql.query(query, params);;
+            return this.result.map(row => ({
+                origin: row.wid,
+                cid: row.cid
+            }));
+        } catch (error) {
+            console.error(error);
+        }
+    }
+
+    /**
      * Recupera todos os Capítulos.
      * @return {Promise<Array<Object>>} Retorna um array de objetos com as informações de cada Capítulo.
      * @property {string} _id       - ID do Capítulo.
@@ -1648,8 +1978,14 @@ export default class DBManager {
      */
     async getAllChapters() {
         try {
-            const query = 'SELECT * FROM chapter ORDER BY title';
-            this.results = await uniforge.sql.query(query);
+            let query = 'SELECT C.* FROM chapter AS C ';
+            query += 'INNER JOIN worlds AS W ON W.wid = C.wid ';
+            query += 'WHERE C.wid = ? ';
+            query += 'ORDER BY C.title;';
+
+            const params = [uniforge.world.wid];
+
+            this.results = await uniforge.sql.query(query, params);
             return this.result.map(row => ({
                 _id: row.cid,
                 _label: row.title,
@@ -1659,9 +1995,30 @@ export default class DBManager {
             console.error(error);
         }
     }
+    /**
+     * Recupera todas as Seções de um Capítulo.
+     * @param {string} cid              - Identificador do Capítulo.
+     * @return {Promise<Array<Object>>} - Retorna um array de objetos com as informações de cada Seção do Capítulo.
+     * @property {string} origin        - ID do Capítulo de origem.
+     * @property {string} sid           - ID da Seção.
+     */
+    async getAllChaptersSections(cid) {
+        try {
+            const query = 'SELECT * FROM section WHERE cid = ? ORDER BY title';
+            const params = [cid];
+
+            this.results = await uniforge.sql.query(query, params);
+            return this.result.map(row => ({
+                origin: row.wid,
+                sid: row.sid
+            }));
+        } catch (error) {
+            console.error(error);
+        }
+    }
 
     /**
-     * Recupera todas as Seções.
+     * Recupera todas as Seções do Mundo.
      * @return {Promise<Array<Object>>} Retorna um array de objetos com as informações de cada Seções.
      * @property {string} _id           - ID da Seção.
      * @property {string} _label        - Título da Seção.
@@ -1673,8 +2030,14 @@ export default class DBManager {
      */
     async getAllSections() {
         try {
-            const query = 'SELECT * FROM section';
-            this.results = await uniforge.sql.query(query);
+            let query = 'SELECT S.* FROM section AS S ';
+            query += 'INNER JOIN chapter AS C ON C.cid = S.cid ';
+            query += 'WHERE C.wid = ? ';
+            query += 'ORDER BY S.title;';
+
+            const params = [uniforge.world.wid];
+
+            this.results = await uniforge.sql.query(query, params);
             return this.result.map(row => ({
                 _id: row.sid,
                 _label: row.title,
@@ -1696,7 +2059,7 @@ export default class DBManager {
      * @property {string} _label - Título da entrada.
      */
     async getAllSectionWithEntries() {
-        query = 'SELECT S.*, C.icon FROM section AS S ';
+        let query = 'SELECT S.*, C.icon FROM section AS S ';
         query += 'INNER JOIN chapter AS C ON C.cid = S.cid ';
         query += 'ORDER BY C.title, s.title;';
         this.results = await uniforge.sql.query(query);
@@ -1733,8 +2096,15 @@ export default class DBManager {
 
     async getAllEntries() {
         try {
-            const query = 'SELECT * FROM entry';
-            this.results = await uniforge.sql.query(query);
+            let query = 'SELECT E.* FROM entry AS E ';
+            query += 'INNER JOIN section AS S ON E.sid = S.sid ';
+            query += 'INNER JOIN chapter AS C ON C.cid = S.cid ';
+            query += 'WHERE C.wid = ? ';
+            query += 'ORDER BY E.title;';
+
+            const params = [uniforge.world.wid];
+
+            this.results = await uniforge.sql.query(query, params);
             return this.result.map(row => ({
                 _id: row.eid,
                 _label: row.title,
@@ -1757,7 +2127,7 @@ export default class DBManager {
         query += 'SELECT A.tid AS id, A.title, \'timeline\' AS type, S.icon FROM timeline AS A ';
         query += 'INNER JOIN _timelineEvent AS TE ON TE.tid = A.tid ';
         query += 'INNER JOIN event AS EV ON EV.evid = TE.evid ';
-        query += 'INNER JOIN entry AS E ON E.eid = EV.eid ';
+        query += 'INNER JOIN entry AS E ON E.eid = EV.source ';
         query += 'INNER JOIN category AS C ON C.cid = E.cid ';
         query += 'INNER JOIN subjectType AS S ON S.sid = C.sid ';
         query += 'WHERE A.isDraft = 0 ';
@@ -1813,8 +2183,16 @@ export default class DBManager {
     */
     async getAllEvents() {
         try {
-            const query = 'SELECT * FROM event';
-            this.results = await uniforge.sql.query(query);
+            let query = 'SELECT EV.* FROM event AS EV ';
+            query += 'INNER JOIN entry AS E ON EV.source = E.eid ';
+            query += 'INNER JOIN section AS S ON E.sid = S.sid ';
+            query += 'INNER JOIN chapter AS C ON C.cid = S.cid ';
+            query += 'WHERE C.wid = ? ';
+            query += 'ORDER BY EV.title;';
+
+            const params = [uniforge.world.wid];
+
+            this.results = await uniforge.sql.query(query, params);
             return this.result.map(row => ({
                 _id: row.evid,
                 ...row
@@ -1838,8 +2216,17 @@ export default class DBManager {
     */
     async getAllLineageTrees() {
         try {
-            const query = 'SELECT * FROM lineageTree';
-            this.results = await uniforge.sql.query(query);
+
+            let query = 'SELECT L.* FROM lineageTree AS L ';
+            query += 'INNER JOIN entry AS E ON L.eid = E.eid ';
+            query += 'INNER JOIN section AS S ON E.sid = S.sid ';
+            query += 'INNER JOIN chapter AS C ON C.cid = S.cid ';
+            query += 'WHERE C.wid = ? ';
+            query += 'ORDER BY L.title;';
+
+            const params = [uniforge.world.wid];
+
+            this.results = await uniforge.sql.query(query, params);
             return this.result.map(row => ({
                 _id: row.ltid,
                 _label: row.title,
@@ -1863,8 +2250,17 @@ export default class DBManager {
     */
     async getAllLineageTypes() {
         try {
-            const query = 'SELECT * FROM lineageType';
-            this.results = await uniforge.sql.query(query);
+            let query = 'SELECT LT.* FROM lineageType AS LT ';
+            query += 'INNER JOIN lineageTree AS L ON LT.ltid = L.eid ';
+            query += 'INNER JOIN entry AS E ON L.eid = E.eid ';
+            query += 'INNER JOIN section AS S ON E.sid = S.sid ';
+            query += 'INNER JOIN chapter AS C ON C.cid = S.cid ';
+            query += 'WHERE C.wid = ? ';
+            query += 'ORDER BY LT.label;';
+
+            const params = [uniforge.world.wid];
+
+            this.results = await uniforge.sql.query(query, params);
             return this.result.map(row => ({
                 _id: row.tag,
                 _label: row.label,
@@ -1910,8 +2306,18 @@ export default class DBManager {
     */
     async getAllMaps() {
         try {
-            const query = 'SELECT * FROM map';
-            this.results = await uniforge.sql.query(query);
+            let query = 'SELECT M.* FROM map AS M ';
+            query += 'LEFT OUTER JOIN section AS S ON S.sid = M.sid ';
+            query += 'LEFT JOIN chapter AS C ON C.cid = S.cid ';
+            query += 'WHERE C.wid = ? OR M.mid = ?';
+            query += 'ORDER BY M.title;';
+
+            const params = [];
+
+            params.push(uniforge.world.wid);
+            params.push(uniforge.constants.leaflet.DEFAULT_MID);
+
+            this.results = await uniforge.sql.query(query, params);
             return this.result.map(row => ({
                 _id: row.mid,
                 _label: row.title,
@@ -1938,8 +2344,16 @@ export default class DBManager {
      */
     async getAllMapElements() {
         try {
-            const query = 'SELECT * FROM mapElements';
-            this.results = await uniforge.sql.query(query);
+            let query = 'SELECT ME.* FROM mapElements AS ME ';
+            query += 'INNER JOIN map AS M ON ME.mid = M.mid ';
+            query += 'INNER JOIN section AS S ON M.sid = S.sid ';
+            query += 'INNER JOIN chapter AS C ON C.cid = S.cid ';
+            query += 'WHERE C.wid = ? ';
+            query += 'ORDER BY M.title;';
+
+            const params = [uniforge.world.wid];
+
+            this.results = await uniforge.sql.query(query, params);
             return this.result.map(row => ({
                 _id: row.meid,
                 _label: row.label,
@@ -1990,8 +2404,18 @@ export default class DBManager {
     */
     async getAllTimelines() {
         try {
-            const query = 'SELECT * FROM timeline';
-            this.results = await uniforge.sql.query(query);
+            let query = 'SELECT T.* FROM timeline AS T ';
+            query += 'INNER JOIN _timelineEvent AS TEV ON T.tid = TEV.tid ';
+            query += 'INNER JOIN event AS EV ON TEV.evid = EV.evid ';
+            query += 'INNER JOIN entry AS E ON EV.source = E.eid ';
+            query += 'INNER JOIN section AS S ON E.sid = S.sid ';
+            query += 'INNER JOIN chapter AS C ON C.cid = S.cid ';
+            query += 'WHERE C.wid = ? ';
+            query += 'ORDER BY EV.title;';
+
+            const params = [uniforge.world.wid];
+
+            this.results = await uniforge.sql.query(query, params);
             return this.result.map(row => ({
                 _id: row.tid,
                 _label: row.title,
@@ -2011,8 +2435,17 @@ export default class DBManager {
     */
     async getAllTimelineEvents() {
         try {
-            const query = 'SELECT * FROM _timelineEvent';
-            this.results = await uniforge.sql.query(query);
+            let query = 'SELECT TEV.* FROM _timelineEvent AS TEV ';
+            query += 'INNER JOIN event AS EV ON TEV.evid = EV.evid ';
+            query += 'INNER JOIN entry AS E ON EV.source = E.eid ';
+            query += 'INNER JOIN section AS S ON E.sid = S.sid ';
+            query += 'INNER JOIN chapter AS C ON C.cid = S.cid ';
+            query += 'WHERE C.wid = ? ';
+            query += 'ORDER BY EV.title;';
+
+            const params = [uniforge.world.wid];
+
+            this.results = await uniforge.sql.query(query, params);
             return this.result;
         }
         catch (error) {
@@ -2023,8 +2456,13 @@ export default class DBManager {
     // Função para a tabela calendars
     async getAllCalendars() {
         try {
-            const query = 'SELECT * FROM calendars';
-            this.results = await uniforge.sql.query(query);
+            let query = 'SELECT C.* FROM calendars AS C ';            
+            query += 'WHERE C.wid = ? ';
+            query += 'ORDER BY C.label;';
+
+            const params = [uniforge.world.wid];
+
+            this.results = await uniforge.sql.query(query, params);
             return this.result.map(row => ({
                 _id: Number(row.clid),
                 _label: row.label,
@@ -2164,11 +2602,33 @@ export default class DBManager {
             '`title` VARCHAR(16) NOT NULL,' + // Identificador do Tomo.
             '`label` TEXT NOT NULL,' + // Label do Tomo.
             '`icon` VARCHAR(255) NOT NULL,' + // Ícone do Tomo.
-            '`enabled` BOOLEAN DEFAULT 0 NOT NULL,' + // Tomo está ativo.
+            '`enabled` BOOLEAN DEFAULT 1 NOT NULL,' + // Tomo está ativo.
             'PRIMARY KEY (`title`))';
 
         this.results = await this.execQuery(query);
         console.log('Tabela \'tome\' criada....OK.');
+
+        return this.result;
+    }
+
+    /**
+     * Cria a tabela 'worlds' no banco de dados.
+     * 
+     * Essa tabela é usada para armazenar informações sobre os Mundos cadastrados no sistema.
+     * 
+     * @returns {Promise<void>} Uma promessa que informa se a tabela foi criada com sucesso.
+     */
+    async createWorldsTable() {
+        const query = 'CREATE TABLE IF NOT EXISTS `worlds` (' +
+            '`wid` VARCHAR(16) NOT NULL,' +                             // Identificador do Mundo.
+            '`title` VARCHAR(255) NOT NULL DEFAULT "Novo Mundo",' +     // Título do Mundo (Padrão 'Novo Mundo').
+            '`description` TEXT NULL,' +                                // Descrição do Mundo.           
+            '`theme` VARCHAR(255) NOT NULL DEFAULT "theme-neutral",' +  // Título do Mundo (Padrão 'Neutro').
+            '`hasMap` BOOLEAN NULL DEFAULT 1,' +   // A Entrada é um rascunho (verdadeiro por padrão).
+            'PRIMARY KEY (`wid`))';
+
+        this.results = await this.execQuery(query);
+        console.log('Tabela \'worlds\' criada....OK.');
 
         return this.result;
     }
@@ -2183,12 +2643,13 @@ export default class DBManager {
     async createChapterTable() {
         const query = 'CREATE TABLE IF NOT EXISTS `chapter` (' +
             '`cid` VARCHAR(16) NOT NULL,' +                 // Identificador do Capítulo.
+            '`wid` VARCHAR(16) NOT NULL,' +                 // Identificador do Mundo ao qual o Capítulo pertence.
             '`tome` VARCHAR(16) NOT NULL,' +                // Identificador do Tomo a que o Capítulo pertence.
             '`title` TEXT NOT NULL,' +                      // Título do Capítulo.
             '`icon` VARCHAR(255) NOT NULL,' +               // Ícone do Capítulo.
             '`type` INTEGER NOT NULL,' +                    // Tipo do Capítulo (material, imaterial, linhagem).
             '`hasLineage` BOOLEAN DEFAULT 0 NOT NULL,' +    // Representa uma linhagem (padrão 'false').
-            'PRIMARY KEY (`cid`))';
+            'PRIMARY KEY (`cid`, `wid`))';
 
         this.results = await this.execQuery(query);
         console.log('Tabela \'chapter\' criada....OK.');
@@ -2468,11 +2929,13 @@ export default class DBManager {
      * Essa tabela é usada para armazenar informações sobre os Tipos de Entrada.
      * Primeiro, remove a tabela existente caso ela exista, e então cria uma nova tabela.
      * 
+     * @param {boolean} [dropFirst=true] - Indica se a tabela deve ser destruída antes de construída.
+     * 
      * @returns {Promise<Object>} Uma promessa que informa as alterações realizadas no banco de dados.
     */
-    async createEntryTypeTable() {
+    async createEntryTypeTable(dropFirst = true) {
         let query = 'DROP TABLE IF EXISTS entryType';
-        this.results = await this.execQuery(query);
+        if (dropFirst) this.results = await this.execQuery(query);
 
         query = 'CREATE TABLE IF NOT EXISTS `entryType` (' +
             '`etid` INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,' +  // Identificador dos Tipos de Entrada.        
@@ -2496,10 +2959,10 @@ export default class DBManager {
      * 
      * @returns {Promise<Object>} Uma promessa que informa as alterações realizadas no banco de dados.
     */
-    async createRelevanceTable() {
+    async createRelevanceTable(dropFirst = true) {
         let query = 'DROP TABLE IF EXISTS relevance';
         let changes = 0;
-        this.results = await this.execQuery(query);
+        if (dropFirst) this.results = await this.execQuery(query);
 
         query = 'CREATE TABLE IF NOT EXISTS `relevance` (' +
             '`rid` INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,' +   // Identificador da Relevância.        
@@ -2768,46 +3231,46 @@ export default class DBManager {
 
         const tomes = [
             {
-                title: 'atlas',
+                title: 'maps',
                 label: 'Atlas',
                 icon: 'fas fa-compass-drafting',
-                enabled: 1
+                enabled: true
             },
             {
                 title: 'history',
                 label: 'História',
                 icon: 'fas fa-book',
-                enabled: 1
+                enabled: true
             },
             {
                 title: 'politics',
                 label: 'Política',
                 icon: 'fas fa-crown',
-                enabled: 1
+                enabled: true
             },
             {
                 title: 'economy',
                 label: 'Economia',
                 icon: 'fas fa-comments-dollar',
-                enabled: 1
+                enabled: true
             },
             {
                 title: 'military',
                 label: 'Militar',
                 icon: 'fas fa-shield',
-                enabled: 1
+                enabled: true
             },
             {
                 title: 'entity',
                 label: 'Entidades',
                 icon: 'fas fa-people-group',
-                enabled: 0
+                enabled: true
             },
             {
                 title: 'ideologies',
                 label: 'Ideologias',
                 icon: 'fas fa-landmark',
-                enabled: 1
+                enabled: false
             }
         ];
 
@@ -2820,7 +3283,7 @@ export default class DBManager {
             params.push(tome.title);
             params.push(tome.label);
             params.push(tome.icon);
-            params.push(tome.enabled);
+            params.push(Number(tome.enabled));
 
             this.results = await this.execQuery(query, params);
         }
@@ -3107,11 +3570,13 @@ export default class DBManager {
      * @returns {Promise<Object>} Uma promessa que informa se a tabela foi criada com sucesso, com o número de alterações.
      */
     async createCalendarTable() {
-        let query = 'CREATE TABLE IF NOT EXISTS calendars (' +
-            'clid INTEGER PRIMARY KEY AUTOINCREMENT,' +
-            'label TEXT,' +                 // Título do calendário
-            'prefix VARCHAR(50) NULL,' +    // Prefixo dos Anos do calendário (opcional)
-            'suffix VARCHAR(50) NULL)';     // Sufixo dos Anos do calendário (opcional)            
+        const query = 'CREATE TABLE IF NOT EXISTS `calendars` (' +
+            '`clid` INTEGER PRIMARY KEY AUTOINCREMENT,' +               // Identificador do Calendário.    
+            '`wid` VARCHAR(16) NOT NULL,' +                             // Identificador do Mundo.
+            '`label` TEXT NOT NULL,' +                                  // Título do calendário
+            '`prefix` VARCHAR(50) NULL,' +                              // Descrição do Mundo.           
+            '`suffix` VARCHAR(50) NULL,' +                              // Título do Mundo (Padrão 'Neutro').            
+            'UNIQUE (`clid`,`wid`))';
 
         this.results = await this.execQuery(query);
         console.log('Tabela \'calendar\' criada....OK.');
@@ -3227,6 +3692,19 @@ export default class DBManager {
      */
     async deleteRelevanceTable() {
         let query = 'DROP TABLE IF EXISTS relevance;';
+        this.results = await this.execQuery(query);
+
+        return this.result;
+    }
+
+    /**
+     * Apaga a tabela 'worlds'.
+     *
+     * @async
+     * @returns {Promise<Object>} Uma promessa que informa se a tabela foi apagada com sucesso, com o número de alterações.
+     */
+    async deleteWorldsTable() {
+        let query = 'DROP TABLE IF EXISTS worlds;';
         this.results = await this.execQuery(query);
 
         return this.result;

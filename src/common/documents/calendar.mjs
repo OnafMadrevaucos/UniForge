@@ -15,12 +15,13 @@ export default class Calendar extends BaseDocument {
     get clid() { return this.#clid || ''; }
     get type() { return 'calendar'; }
 
+    get wid() { return this.data.wid; }
     get label() { return this.data.label; }
     get suffix() { return this.data.suffix || ''; }
     get prefix() { return this.data.prefix || ''; }
     get months() { return this.data.months; }
     get days() { return this.data.days; }
-
+    
     set label(value) { this.data.label = value; }
     set suffix(value) { this.data.suffix = value; }
     set prefix(value) { this.data.prefix = value; }

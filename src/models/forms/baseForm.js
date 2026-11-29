@@ -118,9 +118,9 @@ export default class BaseForm extends Application {
   get document() { return this.#document; }
 
   /**@overload */
-  get shortcuts() {
+  get hotkeys() {
     return {
-      ...super.shortcuts,
+      ...super.hotkeys,
       Escape: 'close'
     };
   }

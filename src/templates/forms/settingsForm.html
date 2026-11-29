@@ -1,7 +1,7 @@
 <div id="settings" class="tabs-control flexcol">
     <div class="tabs-options flex-1 flexrow">
         <button id="main" class="flexcol selected" data-panel="mainPanel"><i class="fas fa-sliders"></i> Geral</button>
-        <button id="leaflet" class="flexcol" data-panel="leafletPanel"><i class="fas fa-map"></i> Leaflet ®</button>
+        <button id="leaflet" class="flexcol" data-panel="leafletPanel"><i class="fas fa-map"></i> Ferramentas Leaflet</button>
         <button id="advanced" class="flexcol" data-panel="advancedPanel"><i class="fas fa-cogs"></i> Avançado</button>        
     </div>
     <div class="settings-container flexrow">
@@ -14,7 +14,7 @@
                             <div class="data-group flexrow flex-1 combo">
                                 <span class="data-label">Tema: </span>
                                 <combo id="themeSelector" value="themes" grouped="true" />
-                            </div>
+                            </div>                            
                             <div class="theme-buttons flexrow">
                                 <a id="newThemeButton" class="button" data-tooltip="Novo Tema"><i
                                         class="fas fa-plus"></i></a>
@@ -24,6 +24,10 @@
                                         class="fas fa-trash"></i></a>
                             </div>
                         </div>
+                        <div class="data-group flexrow flex-1 check">
+                                <span class="data-label">Mostrar Tutorial? </span>
+                                <switch id="showTutorial"/>
+                            </div>
                         <h4>Gerenciadores</h4>
                         <div class="data-group flexrow flex-1">
                             <span class="data-label">Calendários</span>
@@ -111,7 +115,7 @@
 
                         <h4>Metadados</h4>
                         <div class="data-group text">
-                            <span class="data-label">Nome Arquivo </span>
+                            <span class="data-label">Arquivo Base </span>
                             <input class="data" type="text" value="{{metadata.name}}.{{metadata.format}}" readonly />
                         </div>
                         <div class="data-group text">

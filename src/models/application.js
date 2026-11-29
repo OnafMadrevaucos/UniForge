@@ -30,6 +30,13 @@ export default class Application {
         */
         this.title = title;
 
+        /**
+        * A Aplicação pode ser arrastada pelo Usuário.
+        * @type {boolean}
+        * 
+        */
+        this.draggable = this.options?.draggable ?? true;
+
         /** 
          * Estado interno para rastrear a posição e deslocamento do diálogo.
          * @type {Object}
@@ -66,6 +73,14 @@ export default class Application {
 
     // Propriedade do template HTML da aplicação.
     #template;
+
+    
+    /**
+     * Conjunto de teclas de Atalho da aplicação.
+     *
+     * @type {Object}
+     */
+    #hotkeys = {}
 
     #html = {
         overlay: '',
@@ -160,8 +175,8 @@ export default class Application {
     *
     * @type {Object<string, string>}
     */
-    get shortcuts() {
-        return {};
+    get hotkeys() {
+        return this.#hotkeys;
     }
 
     /**
@@ -282,7 +297,7 @@ export default class Application {
     async prepareTemplate() {
         const classes = this.defaultOptions.classes;
 
-        const container = document.createElement('div');
+        const container = this.style === Application.Styles.DIALOG ? document.createElement('dialog') : document.createElement('div');
         container.id = `${this.style}Container-${this.uuid}`;
         container.classList.add(...classes);
 
@@ -460,6 +475,9 @@ export default class Application {
         }
     }
 
+    /**
+     * Fecha a aplicação.
+     */
     close() {
         this.ui.app.remove();
 
@@ -542,6 +560,8 @@ export default class Application {
 
     _onMouseDown(event) {
         event.stopPropagation();
+        if(!this.draggable) return;
+        
         this.state.isDragging = true;
 
         // Obtém as coordenadas reais do diálogo
@@ -592,12 +612,14 @@ export default class Application {
     }
 
     _onAppKeyDown(event) {
-        const action = this.shortcuts[event.key];
+        if(!this.hotkeys[event.key]) return;
+        
+        const action = this.hotkeys[event.key].bind(this);
 
-        if (!action || typeof this[action] !== 'function') return;
+        if (!action || typeof action !== 'function') return;
 
         event.preventDefault();
-        this[action]();
+        action(event);
     }
 
     /* ---------------------------------------------------------------------------------------------------------------- */

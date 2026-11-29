@@ -17,6 +17,10 @@ import ProgressDialog from "./models/dialogs/progressDialog.js";
 import Dialogs from "./models/dialogs/dialog.js";
 import AboutForm from "./models/forms/aboutForm.js";
 import FilePickerDialog from "./models/dialogs/filePickerDialog.js";
+import WorldSelecionDialog from "./models/dialogs/worldSelectionDialog.js";
+import TutorialDialog from "./models/dialogs/tutorialDialog.js";
+
+import World from "./common/documents/world.mjs";
 
 const ERROR_TYPE = {
     NO_DATABASE: 0
@@ -44,22 +48,30 @@ window.addEventListener('themechange', onThemeChange);
  * @returns {Promise<void>}
 */
 async function main() {
+    _setControlsVisibility(false);
+
     // Inicia o gerenciador de tooltips.
-    uniforge.tooltip.init();
+    uniforge.tooltips.misc.init();
 
     // Configura os valores globais do Sistema.
     await configureGlobals();
 
+    //uniforge.settings.clear();
+
+    // Indica que o Sistema está começando a verificação inicial da integridade dos dados e sistemas críticos ao UniForge.
+    uniforge.settings.set('app.verified', false);
+
     // Verifica a integridade dos dados essenciais para o sistema.
     try {
-        await verifySystem();
-        uniforge.settings.set('app.initialized', true);
+        await verifyDatabase();
+
+        await verifyWorld();
     } catch (error) {
-        // Registra que a verificação não foi concluída com sucesso.
-        uniforge.settings.set('db.builded', false);
+        // Registra que a verificação do Mundo não foi concluída com sucesso.
+        uniforge.settings.set('app.defaultWorld', null);
 
         // Houve um erro fatal na verificação do Sistema, aborte.
-        await Dialogs.inform('Erro Fatal', `Ocorreu um erro fatal na verificação do sistema: ${error.message}. O UniForge será encerrado.`);
+        await Dialogs.inform('Erro Fatal', `Ocorreu um erro fatal na verificação do mundo: ${error.message}. O UniForge será encerrado.`);
 
         uniforge.app.quit();
         return;
@@ -70,6 +82,14 @@ async function main() {
 
     // Injete as URLs padrões do sistema na variável global do UniForge.
     await configureURLs();
+
+    // Verifica se a lista de teclas de Atalhos está cadastradas.
+    verifyHotkeys();
+
+    // Indica que o Sistema foi verificado e todos os sistemas e dados críticos foram verificados corretamente.
+    uniforge.settings.set('app.verified', true);
+
+    _setControlsVisibility(true);
 
     parseBody();
 
@@ -85,8 +105,17 @@ async function main() {
 
     activateMainListeners();
 
+
+    uniforge.settings.set('app.showTutorial', true);
+
+    if (uniforge.settings.get('app.showTutorial') || uniforge.settings.get('app.showTutorial') == undefined) {
+        let result = await TutorialDialog.configDialog();
+        if (result === true) uniforge.settings.set('app.showTutorial', false);
+        else if (result == undefined || result == null) uniforge.settings.set('app.showTutorial', true);
+    }
+
     // ------------------------------------------------------------------
-    // FUNÇÃO DE VERIFICAÇÃO
+    // FUNÇÕES DE VERIFICAÇÃO
     // ------------------------------------------------------------------
 
     /**
@@ -97,24 +126,154 @@ async function main() {
      * @returns {Promise<boolean>} Indica se a verificação foi concluída.
      * @throws {Error} Caso alguma etapa de preparação falhe.
     */
-    async function verifySystem() {
+    async function verifyDatabase() {
         try {
+            // Verifica se o Banco de Dados já foi criado.
             if (!uniforge.settings.get('db.builded')) {
                 // Verifica a integridade do banco de dados.
-                await _verifyDatabase();
+                await _verifyTables();
+                // Informa que o Banco de Dados está criado corretamente.
                 uniforge.settings.set('db.builded', true);
             }
 
-            if (!uniforge.settings.get('leaflet.mainMap')) {
-                // Verifica a integridade do mapa principal.
-                await _verifyWorldMap();
-            }
-        } catch (error) {
+        }
+        // Qualquer erro na verificação dos sistemas críticos deve abortar a abertura do UniForge. 
+        catch (error) {
+            // Informa que o Banco de Dados não pode ser criado corretamente.
+            uniforge.settings.set('db.builded', false);
             throw new Error(`${error.message}`);
         }
     }
 
-    async function _verifyDatabase() {
+    async function verifyWorld() {
+        const defaultWID = uniforge.settings.get('app.defaultWorld');
+        // Verifica se já existe um Mundo padrão para o sistema.
+        if (!defaultWID) {
+            // Se não houver, solicite o usuário que selecione um Mundo.
+            let world = await WorldSelecionDialog.configDialog();
+
+            // Verifica se o Mundo foi selecionado corretamente.
+            if (world) {
+                // Salva o identificador do Mundo padrão no sistema.
+                uniforge.settings.set('app.defaultWorld', world.wid);
+
+                uniforge.settings.set('misc.theme', world.theme);
+
+                // Armazena localmente os dados do Mundo para consulta rápida.
+                uniforge.world = Object.freeze(new World(world));
+
+                // Se o Mundo usa mapa, verifica se o mapa está configurado. 
+                if (world.hasMap && !uniforge.settings.get('leaflet.mainMap')) {
+                    // Verifica a integridade do mapa principal.
+                    await _verifyWorldMap();
+                }
+            }
+            // Aborte se não houver Mundo selecionado ou os dados do Mundo estiver faltando. 
+            else throw new Error('Não foi possível determinar os dados do Mundo selecionado.');
+        }
+        else {
+            let world = await uniforge.db.getWorld(defaultWID);
+
+            // Armazena localmente os dados do Mundo para consulta rápida.
+            uniforge.world = Object.freeze(new World(world));
+        }
+    }
+
+    function verifyHotkeys() {
+        // Obtém a lista de teclas registradas no momento.
+        let hk = uniforge.settings.get('misc.hotkeys');
+
+        // A lista não existe ou está vazia?
+        if (!hk || hk.length == 0) {
+            uniforge.log.info('Teclas de atalho não foram configuradas. Reconstruíndo-as.')
+
+            // Lista padrão de Teclas de Atalhos.
+            hk = [
+                {
+                    icon: '',
+                    key: 'Escape',
+                    label: 'Fechar/cancelar operação'
+                },
+                {
+                    icon: '',
+                    key: 'Enter',
+                    label: 'Confirma operação'
+                },
+                {
+                    icon: '',
+                    key: 'Ctrl + P',
+                    label: 'Desenha Polígono'
+                },
+                {
+                    icon: '',
+                    key: 'Ctrl + C',
+                    label: 'Desenha Círculo'
+                },
+                {
+                    icon: '',
+                    key: 'Ctrl + R',
+                    label: 'Desenha Retângulo'
+                },
+                {
+                    icon: '',
+                    key: 'Ctrl + M',
+                    label: 'Insere Marcador'
+                },
+                {
+                    icon: '',
+                    key: 'F1',
+                    label: 'Abrir Códex'
+                },
+                {
+                    icon: '',
+                    key: 'F2',
+                    label: 'Abrir Linhas do Tempo'
+                },
+                {
+                    icon: '',
+                    key: 'F9',
+                    label: 'Abre Gerenciador de Formas do Leaflet'
+                },
+                {
+                    icon: '',
+                    key: 'F10',
+                    label: 'Abre Lista de Objetos do Leaflet'
+                },
+                {
+                    icon: '',
+                    key: 'F12',
+                    label: 'Sobre o Uniforge'
+                },
+                {
+                    icon: '',
+                    key: '<',
+                    label: 'Retrocede 1 Ano'
+                },
+                {
+                    icon: '',
+                    key: 'Ctrl + <',
+                    label: 'Retrocede 10 Anos'
+                },
+                {
+                    icon: '',
+                    key: '>',
+                    label: 'Avança 1 Ano'
+                },
+                {
+                    icon: '',
+                    key: 'Ctrl + >',
+                    label: 'Avança 10 Ano'
+                }
+            ];
+
+            // Transforma a lista de teclas para o padrão JSON.
+            const hotkeys = JSON.stringify({ ...hk });
+            // Armazena a lista de telcas.
+            uniforge.settings.set('misc.hotkeys', hotkeys);
+        }
+    }
+
+    async function _verifyTables() {
         try {
             // Verifica se o banco de dados já possui parte da estrutura necessária.
             const result = await uniforge.sql.check();
@@ -124,12 +283,9 @@ async function main() {
             if (result.status) {
                 // Verifica se há erros na estrutura do banco de dados.
                 if (!uniforge.utils.isEmpty(result.error)) {
-                    console.error(`UniForge| Estrutura incompleta: ${result.error}.`);
-                    throw new Error(
-                        `Estrutura incompleta: ${result.error}.`
-                    );
+                    console.error(`UniForge| Estrutura incompleta: ${result.error}. Reparando banco de dados.`);
+                    await uniforge.db.repareDatabase({ commit: true, onProgress: null, missingTables: result.tables })
                 }
-
                 return true;
             }
 
@@ -157,7 +313,6 @@ async function main() {
                 return true;
 
             } catch (error) {
-                uniforge.settings.set('db.builded', false);
                 throw error;
 
             } finally {
@@ -204,7 +359,7 @@ async function main() {
             const blob = await uniforge.utils.bufferToBlob(buffer, imgData.ext);
 
             const data = {
-                mid: uniforge.constants.leaflet.DEFAULT_OVERLAY,
+                mid: uniforge.constants.leaflet.DEFAULT_MID,
                 sid: 'none',
                 title: 'Mapa Padrão',
                 flavor: 'Mapa padrão do sistema.',
@@ -213,11 +368,12 @@ async function main() {
                 isDraft: 0
             };
 
-            await uniforge.db.addMap(data);
+            const defaultMap = await uniforge.db.getMap(data.mid);
+            if (!defaultMap) await uniforge.db.addMap(data);
         } while (!imgData);
 
         uniforge.settings.set('leaflet.mapType', 'simple');
-        uniforge.settings.set('leaflet.mainMap', imgData.absolutePath);
+        uniforge.settings.set('leaflet.mainMap', imgData.path);
     }
 
     async function _buildTileMap() {
@@ -300,7 +456,7 @@ async function main() {
             const blob = await uniforge.utils.bufferToBlob(buffer, baseFile.ext);
 
             const data = {
-                mid: uniforge.constants.leaflet.DEFAULT_OVERLAY,
+                mid: uniforge.constants.leaflet.DEFAULT_MID,
                 sid: 'none',
                 title: 'Mapa Padrão',
                 flavor: 'Mapa padrão do sistema.',
@@ -541,7 +697,7 @@ async function main() {
              * @async
              * @returns {Promise<void>}
             */
-            rebuildDocs: rebuildDocs
+            rebuildDocs: rebuildDocs,
         });
 
         // Inicializa as propriedades globais do objeto uniforge.
@@ -552,9 +708,9 @@ async function main() {
 
         configureMapTiler();
 
-        // Atalho para o Controle de Mensagens para o Usuário
+        // Atalho para o Controle de Mensagens para o Usuário.
         uniforge.msgBox = uniforge.ctrls.msgBox;
-        // Atalho para o Controle de Tooltips de Entradas
+        // Atalho para o Controle de Tooltips de Entradas.
         uniforge.tooltip = uniforge.ctrls.tooltip;
 
         // Adiciona a classe 'uniforge' ao elemento HTML principal.
@@ -672,8 +828,14 @@ async function main() {
      * @returns {Promise<void>}
      */
     async function configureLeaflet() {
+        const mapType = uniforge.settings.get('leaflet.mapType');
+
+        // Configura a URL usada para carregar o mapa do Mundo, de acordo com o tipo selecionado.
+        const worldMapURL = (mapType === 'simple') ? uniforge.urls.worldMap :
+            await uniforge.path.normalize(`file://${uniforge.urls.worldMap}/{z}/{x}/{y}.png`);
+
         // Inicializa o controle de mapas Leaflet.
-        uniforge.ctrls.leaflet = lControl.init(uniforge.urls.worldMap);
+        uniforge.ctrls.leaflet = lControl.init(worldMapURL);
 
         var style = uniforge.settings.get('leafletStyle.pathOptions') ?? uniforge.ctrls.leaflet.defaultStyle;
         // Impede que o Estilo do Elemento seja de um tipo não suportado.
@@ -787,6 +949,10 @@ async function main() {
         });
     }
 
+    // ------------------------------------------------------------------
+    // FUNÇÕES DE MANIPULAÇÃO DE EVENTOS
+    // ------------------------------------------------------------------
+
     /**
      * Configura o listeners que tratam os eventos dos tabs do Menu Lateral e as rotinas de fechamento do Form.
      * 
@@ -825,9 +991,25 @@ async function main() {
 
         // Adiciona o Listener para chamar o Form correto ao clicar nos itens do menu.
         tabs.forEach(tab => {
-            tab.addEventListener('click', () => {
+            tab.addEventListener('click', async () => {
                 tab.classList.add('disabled');
-                _renderForm(tab.getAttribute('data-target'), tab);
+                const tabId = tab.getAttribute('data-target');
+                if (tabId === 'exit') {
+                    const confirmed = await Dialogs.confirm('Fechar Mundo', 'Deseja realmente fechar o Mundo atual?');
+                    if (confirmed) {
+                        uniforge.settings.remove('app.defaultWorld');
+                        uniforge.settings.remove('misc.theme');
+
+                        uniforge.settings.remove('leaflet.mapType');
+                        uniforge.settings.remove('leaflet.mainMap');
+                        uniforge.settings.remove('leaflet.mainMetadata');
+
+                        uniforge.settings.remove('leaflet.tilerOutputFolder');
+
+                        reloadApplication();
+                    }
+                }
+                else _renderForm(tabId, tab);
             });
         });
 
@@ -1222,6 +1404,14 @@ async function main() {
     }
 }
 
+/**
+ * Recarrega completamente a tela principal do UniForge.
+ *
+ * @returns {void}
+ */
+function reloadApplication() {
+    window.location.reload();
+}
 
 // ------------------------------------------------------------------
 // FUNÇÕES DE CHECAGEM
@@ -1263,7 +1453,7 @@ function onThemeChange(event) {
     const themePath = event.detail.path || 'css/themes.css';
     themeLink.href = themePath;
 
-    console.log(`UniForge | Novo tema: ${event.detail.theme}`);
+    uniforge.log.info(`Novo tema: ${event.detail.theme}`);
 }
 
 //------------------------------------------------------------------
@@ -1291,7 +1481,7 @@ async function rebuildDocs(document = null) {
     const builded = uniforge.settings.get('db.builded');
 
     if (builded) {
-        console.log(`UniForge | Recriando${document ? ` conjunto de dados (${document})` : ' TODO o conjunto de dados'}.`);
+        uniforge.log.info(`Recriando${document ? ` conjunto de dados (${document})` : ' TODO o conjunto de dados'}.`);
         const data = await DBDocuments.UniForgeData();
         uniforge.doc = new DBDocuments(data);
 
@@ -1363,6 +1553,7 @@ async function _renderForm(targetId, button = null, showAfter = true) {
             throw new Error(`O template para o formulário '${targetId}' não foi encontrado.`);
 
         if (showAfter) await form.show(true);
+
     } catch (error) {
         uniforge.msgBox.showError(error.message);
         if (button) button.classList.remove('disabled');
@@ -1423,6 +1614,29 @@ function _configureBody() {
 function _configureSliders() {
     const shapeSizeSliderContainer = document.querySelector('.size');
     const shapeSizeSlider = uniforge.ctrls.sliders.shapeSizeSlider = new Slider('shapeSizeSlider', shapeSizeSliderContainer, { min: 1, max: 10, value: 5, linkedLabel: 'shapeSizeSpan', labelMask: '{value}px', width: '80px' });
+}
+
+function _setControlsVisibility(visible = true) {
+    const toolsTopBar = document.getElementById('toolsTopbar');
+    const menuSidebar = document.getElementById('menuSidebar');
+    const layerControl = document.getElementById('layerControl');
+    const mapToolsContainers = document.querySelectorAll('.map-objects-container');
+
+    if (visible) {
+        toolsTopBar.classList.remove('hidden');
+        menuSidebar.classList.remove('hidden');
+        layerControl.classList.remove('hidden');
+        mapToolsContainers.forEach(containers => {
+            containers.classList.remove('hidden');
+        });
+    } else {
+        toolsTopBar.classList.add('hidden');
+        menuSidebar.classList.add('hidden');
+        layerControl.classList.add('hidden');
+        mapToolsContainers.forEach(containers => {
+            containers.classList.add('hidden');
+        });
+    }
 }
 
 async function _startMarkerDrawing(marker) {
@@ -1703,7 +1917,7 @@ function _setTime(year) {
     currentYearInput.value = uniforge.time.y.label;
     timeEraSpan.textContent = uniforge.time.era;
 
-    const mid = uniforge.constants.leaflet.DEFAULT_OVERLAY; // Define o ID do mapa como o mapa padrão.
+    const mid = uniforge.constants.leaflet.DEFAULT_MID; // Define o ID do mapa como o mapa padrão.
 
     uniforge.ctrls.leaflet.loadElements(mid, uniforge.time.y.value);
 }
