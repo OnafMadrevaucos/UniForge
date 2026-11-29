@@ -364,6 +364,10 @@ function _parseSidetabsTags(html) {
                             <span class="tab-text"><i class="fas fa-circle-info"></i> Sobre</span>
                             <span class="tab-icon"><i class="fas fa-circle-info"></i></span>
                         </div>
+                        <div class="tab base-item exit-item" data-target="exit">
+                            <span class="tab-text"><i class="fas fa-arrow-right-from-bracket"></i> Sair</span>
+                            <span class="tab-icon"><i class="fas fa-arrow-right-from-bracket"></i></span>
+                        </div>
             `;
         }
         else result += body;

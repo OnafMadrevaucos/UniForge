@@ -66,6 +66,9 @@ export default class BaseDialog extends Application {
     */
     get defaultOptions() {
         const config = super.defaultOptions;
+        
+        if(this.alwaysOnTop) config.classes.push('on-top');
+
         return uniforge.utils.mergeObjects(config, {
             style: Application.Styles.DIALOG,
             classes: [...config.classes, 'flexcol']

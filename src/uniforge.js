@@ -18,6 +18,7 @@ import Dialogs from "./models/dialogs/dialog.js";
 import AboutForm from "./models/forms/aboutForm.js";
 import FilePickerDialog from "./models/dialogs/filePickerDialog.js";
 import WorldSelecionDialog from "./models/dialogs/worldSelectionDialog.js";
+import TutorialDialog from "./models/dialogs/tutorialDialog.js";
 
 const ERROR_TYPE = {
     NO_DATABASE: 0
@@ -43,6 +44,8 @@ window.addEventListener('themechange', onThemeChange);
  * @returns {Promise<void>}
 */
 async function main() {
+    _setControlsVisibility(false);
+
     // Inicia o gerenciador de tooltips.
     uniforge.tooltips.misc.init();
 
@@ -68,14 +71,11 @@ async function main() {
     // Construa o espelho local dos documentos do Banco de Dados.
     await rebuildDocs();
 
-    // Injete as URLs padrões do sistema na variável global do UniForge.
-    await configureURLs();
-
     try {
         await verifyWorld();
     } catch (error) {
         // Registra que a verificação do Mundo não foi concluída com sucesso.
-        uniforge.settings.set('app.defaultWorld', false);
+        uniforge.settings.set('app.defaultWorld', null);
 
         // Houve um erro fatal na verificação do Sistema, aborte.
         await Dialogs.inform('Erro Fatal', `Ocorreu um erro fatal na verificação do mundo: ${error.message}. O UniForge será encerrado.`);
@@ -84,11 +84,16 @@ async function main() {
         return;
     }
 
+    // Injete as URLs padrões do sistema na variável global do UniForge.
+    await configureURLs();
+
     // Verifica se a lista de teclas de Atalhos está cadastradas.
-    verifyHotkeys();    
+    verifyHotkeys();
 
     // Indica que o Sistema foi verificado e todos os sistemas e dados críticos foram verificados corretamente.
     uniforge.settings.set('app.verified', true);
+
+    _setControlsVisibility(true);
 
     parseBody();
 
@@ -105,6 +110,16 @@ async function main() {
     configureMapTiler();
 
     activateMainListeners();
+
+    /*
+    uniforge.settings.set('app.showTutorial', true);
+
+    if(uniforge.settings.get('app.showTutorial') || uniforge.settings.get('app.showTutorial') == undefined) {
+        const result = await TutorialDialog.configDialog();
+        if(result === true) uniforge.settings.set('app.showTutorial', false);
+        else if (result == undefined || result == null) uniforge.settings.set('app.showTutorial', true);
+    }
+    */
 
     // ------------------------------------------------------------------
     // FUNÇÕES DE VERIFICAÇÃO
@@ -252,7 +267,7 @@ async function main() {
             ];
 
             // Transforma a lista de teclas para o padrão JSON.
-            const hotkeys = JSON.stringify({...hk});
+            const hotkeys = JSON.stringify({ ...hk });
             // Armazena a lista de telcas.
             uniforge.settings.set('misc.hotkeys', hotkeys);
         }
@@ -367,7 +382,7 @@ async function main() {
             let baseFile, metadataFile;
 
             do {
-                returnedData = await FilePickerDialog.configDialog(uniforge.urls.relativePath.data, { folderSelect: FilePickerDialog.FOLDER_SELECT.full });
+                returnedData = await FilePickerDialog.configDialog(uniforge.urls.relativePath.maps, { folderSelect: FilePickerDialog.FOLDER_SELECT.full });
                 if (!returnedData) uniforge.msgBox.showWarning('Nenhum diretório selecionado para o mapa principal.');
 
                 if (returnedData.type == 'folder') {
@@ -382,29 +397,66 @@ async function main() {
                         uniforge.msgBox.showWarning('Diretório inválido! Nenhum arquivo de metadados encontrado no diretório selecionado.');
                     }
                 } else {
-                    baseFile = true;
-                    metadataFile = true;
+                    const localFolder = await uniforge.path.normalize(`${uniforge.urls.relativePath.maps}\\${returnedData.name.toLowerCase().split('.')[0]}`);
+                    const outputFolder = await uniforge.path.resolve(localFolder);
+
+                    uniforge.ctrls.progressDialog = new ProgressDialog({
+                        title: "Gerando Map Tiles",
+                        message: "Preparando imagem...",
+                        indeterminate: true,
+                        cancelable: true,
+                        onCancel: async () => {
+                            document.body.style.cursor = 'wait';
+                            uniforge.tiler.cancel().then(() => {
+                                document.body.style.cursor = 'default';
+                            });
+                        },
+                        onComplete: () => uniforge.ctrls.progressDialog.resetProgress()
+                    }, { alwaysClose: true });
+
+                    await uniforge.ctrls.progressDialog.show(true);
+
+                    const result = await uniforge.tiler.generateTiles(returnedData.absolutePath, { outputFolder: outputFolder, metadata: true });
+                    if (result instanceof Error) {
+                        throw result;
+                    }
+
+                    uniforge.ctrls.progressDialog.close();
+                    returnedData.absolutePath = outputFolder;
+                    returnedData.folder = localFolder;
+
+                    baseFile = {
+                        name: `base.${returnedData.ext}`,
+                        ext: returnedData.ext,
+                        path: await uniforge.path.normalize(`${returnedData.folder}/base.${returnedData.ext}`)
+                    }
+                    metadataFile = {
+                        name: 'metadata.json',
+                        ext: 'json',
+                        path: await uniforge.path.normalize(`${returnedData.folder}/metadata.json`)
+                    }
                 }
+
             } while (!returnedData || !baseFile || !metadataFile);
 
-            uniforge.urls.relativePath.worldMap = await uniforge.path.normalize(`/${returnedData.path}/tiles`);
-            uniforge.urls.relativePath.mapOverlays = await uniforge.path.normalize(`/${returnedData.path}/overlays`);
+            uniforge.urls.relativePath.worldMap = await uniforge.path.normalize(`${returnedData.folder}/tiles`);
+            uniforge.urls.relativePath.mapOverlays = await uniforge.path.normalize(`${returnedData.folder}/overlays`);
 
-            const metadataPath = await uniforge.path.normalize(returnedData.absolutePath + '/metadata.json');
-
-            uniforge.settings.set('leaflet.mainMap', returnedData.absolutePath);
-            uniforge.settings.set('leaflet.mainMetadata', metadataPath);
+            uniforge.settings.set('leaflet.mainMap', returnedData.folder);
+            uniforge.settings.set('leaflet.mainMetadata', metadataFile.path);
             uniforge.settings.set('leaflet.mapType', 'tile');
 
             if (!uniforge.settings.get('leaflet.tilerOutputFolder')) {
-                uniforge.settings.set('leaflet.tilerOutputFolder', uniforge.urls.relativePath.data);
+                uniforge.settings.set('leaflet.tilerOutputFolder', uniforge.urls.relativePath.maps);
             }
 
-            const buffer = await uniforge.fs.readFile(returnedData.absolutePath + '/' + baseFile.name);
+            const absoluteBaseFile = await uniforge.path.resolve(baseFile.path);
+
+            const buffer = await uniforge.fs.readFile(absoluteBaseFile);
             const blob = await uniforge.utils.bufferToBlob(buffer, baseFile.ext);
 
             const data = {
-                mid: uniforge.constants.leaflet.DEFAULT_MID,
+                mid: uniforge.constants.leaflet.DEFAULT_OVERLAY,
                 sid: 'none',
                 title: 'Mapa Padrão',
                 flavor: 'Mapa padrão do sistema.',
@@ -413,8 +465,7 @@ async function main() {
                 isDraft: 0
             };
 
-            const defaultMap = await uniforge.db.getMap(data.mid);
-            if (!defaultMap) await uniforge.db.addMap(data);
+            await uniforge.db.addMap(data);
         }
         catch (error) {
             throw error;
@@ -775,8 +826,14 @@ async function main() {
      * @returns {Promise<void>}
      */
     async function configureLeaflet() {
+        const mapType = uniforge.settings.get('leaflet.mapType');
+
+        // Configura a URL usada para carregar o mapa do Mundo, de acordo com o tipo selecionado.
+        const worldMapURL = (mapType === 'simple') ? uniforge.urls.worldMap :
+            await uniforge.path.normalize(`file://${uniforge.urls.worldMap}/{z}/{x}/{y}.png`);
+
         // Inicializa o controle de mapas Leaflet.
-        uniforge.ctrls.leaflet = lControl.init(uniforge.urls.worldMap);
+        uniforge.ctrls.leaflet = lControl.init(worldMapURL);
 
         var style = uniforge.settings.get('leafletStyle.pathOptions') ?? uniforge.ctrls.leaflet.defaultStyle;
         // Impede que o Estilo do Elemento seja de um tipo não suportado.
@@ -932,9 +989,25 @@ async function main() {
 
         // Adiciona o Listener para chamar o Form correto ao clicar nos itens do menu.
         tabs.forEach(tab => {
-            tab.addEventListener('click', () => {
+            tab.addEventListener('click', async () => {
                 tab.classList.add('disabled');
-                _renderForm(tab.getAttribute('data-target'), tab);
+                const tabId = tab.getAttribute('data-target');
+                if (tabId === 'exit') {
+                    const confirmed = await Dialogs.confirm('Fechar Mundo', 'Deseja realmente fechar o Mundo atual?');
+                    if (confirmed) {
+                        uniforge.settings.remove('app.defaultWorld');
+                        uniforge.settings.remove('misc.theme');
+
+                        uniforge.settings.remove('leaflet.mapType');
+                        uniforge.settings.remove('leaflet.mainMap');
+                        uniforge.settings.remove('leaflet.mainMetadata');
+
+                        uniforge.settings.remove('leaflet.tilerOutputFolder');
+
+                        reloadApplication();
+                    }
+                }
+                else _renderForm(tabId, tab);
             });
         });
 
@@ -1329,6 +1402,14 @@ async function main() {
     }
 }
 
+/**
+ * Recarrega completamente a tela principal do UniForge.
+ *
+ * @returns {void}
+ */
+function reloadApplication() {
+    window.location.reload();
+}
 
 // ------------------------------------------------------------------
 // FUNÇÕES DE CHECAGEM
@@ -1470,6 +1551,7 @@ async function _renderForm(targetId, button = null, showAfter = true) {
             throw new Error(`O template para o formulário '${targetId}' não foi encontrado.`);
 
         if (showAfter) await form.show(true);
+
     } catch (error) {
         uniforge.msgBox.showError(error.message);
         if (button) button.classList.remove('disabled');
@@ -1530,6 +1612,29 @@ function _configureBody() {
 function _configureSliders() {
     const shapeSizeSliderContainer = document.querySelector('.size');
     const shapeSizeSlider = uniforge.ctrls.sliders.shapeSizeSlider = new Slider('shapeSizeSlider', shapeSizeSliderContainer, { min: 1, max: 10, value: 5, linkedLabel: 'shapeSizeSpan', labelMask: '{value}px', width: '80px' });
+}
+
+function _setControlsVisibility(visible = true) {
+    const toolsTopBar = document.getElementById('toolsTopbar');
+    const menuSidebar = document.getElementById('menuSidebar');
+    const layerControl = document.getElementById('layerControl');
+    const mapToolsContainers = document.querySelectorAll('.map-objects-container');
+
+    if (visible) {
+        toolsTopBar.classList.remove('hidden');
+        menuSidebar.classList.remove('hidden');
+        layerControl.classList.remove('hidden');
+        mapToolsContainers.forEach(containers => {
+            containers.classList.remove('hidden');
+        });
+    } else {
+        toolsTopBar.classList.add('hidden');
+        menuSidebar.classList.add('hidden');
+        layerControl.classList.add('hidden');
+        mapToolsContainers.forEach(containers => {
+            containers.classList.add('hidden');
+        });
+    }
 }
 
 async function _startMarkerDrawing(marker) {

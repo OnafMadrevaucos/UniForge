@@ -326,7 +326,7 @@ globalThis.uniforge = {
     forms: Object.freeze({
         about: AboutForm,
         article: ArticleForm,
-        atlas: AtlasForm,
+        maps: AtlasForm,
         calendar: CalendarForm,
         chapter: ChapterForm,
         entity: EntityForm,

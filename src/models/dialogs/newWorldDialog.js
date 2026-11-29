@@ -152,6 +152,7 @@ export default class NewWorldDialog extends BaseDialog {
                     icon: "fas fa-xmark",
                     callback: () => {
                         resolveDialog(null);
+                        return true;
                     }
                 },
                 save: {
@@ -170,6 +171,7 @@ export default class NewWorldDialog extends BaseDialog {
                         }
 
                         resolveDialog(world);
+                        return true;
                     }
                 }
             },

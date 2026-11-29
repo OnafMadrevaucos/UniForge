@@ -183,7 +183,7 @@ const lControl = {
     * @param {String} worldMapURL - URL da imagem do Mapa Mundi.
     * @returns {L.Control} Retorna o controlador do mapa do Leaflet.
     */
-    init: function (worldMapURL) {
+    init: await function (worldMapURL) {
         if (!worldMapURL) {
             uniforge.ctrls.msgBox.showWarning('Nenhuma imagem de mapa foi informada. Informe um mapa padrão no painel de Configuração.');
             return null;
@@ -243,22 +243,31 @@ const lControl = {
             return _layer;
         }
 
-        // Calcula os limites de imagem com base na largura/altura.
-        const bounds = [[
+        // Calcula os limites geográficos da imagem do mapa.
+        const bounds = L.latLngBounds(
             crs.unproject(L.point(mapExtent[2], mapExtent[3])),
             crs.unproject(L.point(mapExtent[0], mapExtent[1]))
-        ]];
+        );
+
+        // Calcula os limites geográficos disponíveis para os tiles.
+        const tileBounds = L.latLngBounds(
+            crs.unproject(L.point(tileExtent[2], tileExtent[3])),
+            crs.unproject(L.point(tileExtent[0], tileExtent[1]))
+        );
+
+        // Restringe a movimentação do mapa aos limites da imagem.
+        map.setMaxBounds(bounds);
 
         map.setView(L.latLng(4054, 6000), mapMinZoom);
 
-        const mapType = uniforge.settings.get('leaflet.mapType');       
+        const mapType = uniforge.settings.get('leaflet.mapType');
 
         if (mapType === 'simple') {
-            const mainMapPath = uniforge.settings.get('leaflet.mainMap');   
+            const mainMapPath = uniforge.settings.get('leaflet.mainMap');
             worldMap = L.imageOverlay(mainMapPath, bounds, { zIndex: 1 });
         } else if (mapType === 'tile') {
-
-            worldMap = L.tileLayer(`file://${worldMapURL}/{z}/{x}/{y}.png`, {
+            worldMap = L.tileLayer(worldMapURL, {
+                bounds: tileBounds,
                 crs: L.CRS.Simple,
                 minZoom: mapMinZoom, maxZoom: mapMaxZoom,
                 tileSize: L.point(tileSize, tileSize),
@@ -273,7 +282,8 @@ const lControl = {
         map.addLayer(worldMap);
 
         // Ajusta a visualização inicial para se ajustar aos limites da imagem.
-        map.fitBounds(bounds);
+        map.setMaxBounds(bounds);
+        map.fitBounds(bounds, { animate: false });
 
         // Define o ID do mapa como o mapa padrão.
         map.mid = lControl.constants.DEFAULT_MID; // Define o ID do mapa como o mapa padrão.

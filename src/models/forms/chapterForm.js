@@ -581,6 +581,7 @@ export default class ChapterForm extends SidebarForm {
                 const draftCheckbox = draftSwitch.querySelector('#checkbox');
 
                 const data = {
+                    wid: uniforge.settings.get('app.defaultWorld'),
                     title: titleInput.value,
                     isDraft: Number(draftCheckbox.checked),
                 };

@@ -541,15 +541,7 @@ export default class SettingsForm extends BaseForm {
 
         const form = new uniforge.forms.chapter(button, { callback: this.onChapterFormClose.bind(this) });
         form.show(true);
-    }
-
-    /**
-    * Configura o conteúdo da opção selecionada.
-    * @param {HTMLElement} panel - O elemento que representa o panel carregado.
-    */
-    onPanelSelect(panel) {
-        panel.classList.remove('hidden');
-    }
+    }    
 
     /**
     * Trata o evento de ativação de uma Conexão Externa.
@@ -753,7 +745,7 @@ export default class SettingsForm extends BaseForm {
         selectedButton.classList.add('selected');
 
         const selectedPanel = this.querySelector(`#${selectedButton.dataset.panel}`);
-        this.onPanelSelect(selectedPanel);
+        this._onPanelSelect(selectedPanel);
     }
 
     /**
@@ -791,7 +783,7 @@ export default class SettingsForm extends BaseForm {
             const selectedPanel = this.querySelector('#advancedPanel');
 
             this.msgBox.showInfo(`Query executada com sucesso. (${result.changes}) linhas alteradas.`);
-            this.onPanelSelect(selectedPanel);
+            this._onPanelSelect(selectedPanel);
             await this.refresh();
         }
     }
@@ -858,6 +850,14 @@ export default class SettingsForm extends BaseForm {
         }
 
         uniforge.ctrls.progressDialog.close();
+    }
+
+    /**
+    * Configura o conteúdo da opção selecionada.
+    * @param {HTMLElement} panel - O elemento que representa o panel carregado.
+    */
+    _onPanelSelect(panel) {
+        panel.classList.remove('hidden');
     }
 
     async _saveTheme(theme, options = { isEdit: false }) {

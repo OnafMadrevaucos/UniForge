@@ -164,6 +164,7 @@ export default class WorldSelecionDialog extends BaseDialog {
         const worldDescription = this.querySelector('#worldDescription');
         const hasMapSwitch = this.querySelector('#hasMapSwitch input');
         const defaultWorldSwitch = this.querySelector('#defaultWorldSwitch input');
+        const worldThemeSelect = this.querySelector('#worldTheme');   
 
         // Verifique se já há um Mundo selecionado.
         const selectedWorld = this.querySelector('#worldList li.item.selected');
@@ -204,6 +205,8 @@ export default class WorldSelecionDialog extends BaseDialog {
 
         hasMapSwitch.checked = (world.hasMap == 1);
         defaultWorldSwitch.checked = isDefaultWorld ?? false;
+
+        worldThemeSelect.value = world.theme;
 
         worldInfo.classList.remove('hidden');
 

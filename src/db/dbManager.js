@@ -587,12 +587,13 @@ export default class DBManager {
      * @returns {Promise<Object>} - Resultado da execução do comando, incluindo o ID do capítulo adicionado.
     */
     async addChapter(data) {
-        let query = 'INSERT INTO chapter (cid, tome, title, icon, type, hasLineage) VALUES (?,?,?,?,?,?);';
+        let query = 'INSERT INTO chapter (cid, wid, tome, title, icon, type, hasLineage) VALUES (?,?,?,?,?,?,?);';
         let params = [];
 
         const cid = (!data.cid || data.cid.isEmpty()) ? this.generateID() : data.cid;
 
         params.push(cid);
+        params.push(data.wid);
         params.push(data.tome);
         params.push(data.title);
         params.push(data.icon);
@@ -2513,6 +2514,7 @@ export default class DBManager {
             '`title` VARCHAR(16) NOT NULL,' + // Identificador do Tomo.
             '`label` TEXT NOT NULL,' + // Label do Tomo.
             '`icon` VARCHAR(255) NOT NULL,' + // Ícone do Tomo.
+            '`enabled` BOOLEAN DEFAULT 1 NOT NULL,' + // Tomo está ativo.
             'PRIMARY KEY (`title`))';
 
         this.results = await this.execQuery(query);
@@ -3141,44 +3143,51 @@ export default class DBManager {
 
         const tomes = [
             {
-                title: 'atlas',
+                title: 'maps',
                 label: 'Atlas',
-                icon: 'fas fa-compass-drafting'
+                icon: 'fas fa-compass-drafting',
+                enabled: true
             },
             {
                 title: 'history',
                 label: 'História',
-                icon: 'fas fa-book'
+                icon: 'fas fa-book',
+                enabled: true
             },
             {
                 title: 'politics',
                 label: 'Política',
-                icon: 'fas fa-crown'
+                icon: 'fas fa-crown',
+                enabled: true
             },
             {
                 title: 'economy',
                 label: 'Economia',
-                icon: 'fas fa-comments-dollar'
+                icon: 'fas fa-comments-dollar',
+                enabled: true
             },
             {
                 title: 'military',
                 label: 'Militar',
-                icon: 'fas fa-shield'
+                icon: 'fas fa-shield',
+                enabled: true
             },
             {
                 title: 'entity',
                 label: 'Entidades',
-                icon: 'fas fa-people-group'
+                icon: 'fas fa-people-group',
+                enabled: true
             },
             {
                 title: 'ideologies',
                 label: 'Ideologias',
-                icon: 'fas fa-landmark'
+                icon: 'fas fa-landmark',
+                enabled: false
             }
         ];
 
-        let query = 'INSERT INTO tome (title, label, icon) ';
-        query += 'VALUES (?,?,?);';
+        let query = 'INSERT INTO tome (title, label, icon, enabled) ';
+        query += 'VALUES (?,?,?,?);';
 
         for (let tome of tomes) {
             let params = [];
@@ -3186,6 +3195,7 @@ export default class DBManager {
             params.push(tome.title);
             params.push(tome.label);
             params.push(tome.icon);
+            params.push(Number(tome.enabled));
 
             this.results = await this.execQuery(query, params);
         }
