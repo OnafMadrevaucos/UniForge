@@ -883,6 +883,8 @@ export default class DBManager {
 
         const mid = (!data.mid || data.mid.isEmpty()) ? this.generateID() : data.mid;
 
+        if(!data.img) data.img = data.rawData ?? null;
+
         params.push(mid);
         params.push(data.sid);
         params.push(data.title);
@@ -1239,6 +1241,8 @@ export default class DBManager {
      * @returns {Promise<Object>}           - Resposta do banco de dados.
      */
     async updateMap(data) {
+        if(!data.img) data.img = data.rawData ?? null;
+
         const updateSet = this.buildUpdateSet([
             ['title', data.title],
             ['flavor', data.flavor],
@@ -2456,7 +2460,7 @@ export default class DBManager {
     // Função para a tabela calendars
     async getAllCalendars() {
         try {
-            let query = 'SELECT C.* FROM calendars AS C ';            
+            let query = 'SELECT C.* FROM calendars AS C ';
             query += 'WHERE C.wid = ? ';
             query += 'ORDER BY C.label;';
 
@@ -3988,6 +3992,25 @@ export default class DBManager {
                 }
             }
         }
+
+        return '';
+    }
+
+    /**
+     * Valida se os dados de um Mapa são válidos.
+     * @param {Object} map - Dados do Mapa a ser validado.
+     * @returns {string} - Erro(s) encontrado(s) ou uma string vazia se o Mapa for válido.
+     */
+    validateMap(map) {
+
+        if (map.mid?.isEmpty())
+            return 'O identificador do Mapa não pode ser vazio.';
+        if (map.sid?.isEmpty())
+            return 'O identificador de Seção não pode ser vazio.';
+        if (!map.rawData)
+            return 'É necessário informar uma Imagem para o Mapa.';
+        if (map.ext?.isEmpty())
+            return 'É necessário informar uma extensão válida para a Imagem do Mapa.';
 
         return '';
     }

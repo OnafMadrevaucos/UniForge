@@ -47,7 +47,7 @@ export default class DBDocuments {
      */
     constructor(data) {
         this.calendars = this.createCalendarsMergedSet(data.calendars, data.calendarsMonths, data.calendarsDays);
-        
+
         this.tomes = this.createGenericSet(data.tomes, Tome);
         this.textImages = this.createGenericSet(data.textImages, TextImage);
         this.chapterTypes = this.createGenericSet(data.chapterTypes, ChapterType);
@@ -55,7 +55,7 @@ export default class DBDocuments {
         this.relevances = this.createGenericSet(data.relevances, Relevance);
 
         this.chapters = this.createChapterSet(data.chapters, data.sections);
-        this.sections = this.createSectionSet(data.sections, data.entries, data.events);
+        this.sections = this.createSectionSet(data.sections, data.entries, data.events, data.maps);
         this.entries = this.createEntrySet(data.entries, data.events);
         this.lineages = this.createLineageSet(data.lineages, data.lineageTypes, data.lineageEntries);
         this.events = this.createEventSet(data.events);
@@ -384,9 +384,10 @@ export default class DBDocuments {
      * @param {Array<Object>} sections - Dados da tabela section.
      * @param {Array<Object>} entries - Dados da tabela entry.
      * @param {Array<Object>} events - Dados da tabela event.
+     * @param {Array<Object>} maps - Dados da tabela map.
      * @returns {Set} Conjunto de categorias.
      */
-    createSectionSet(sections, entries, events) {
+    createSectionSet(sections, entries, events, maps) {
         const sectionSet = new Set();
 
         if (!sections) return sectionSet;
@@ -395,6 +396,7 @@ export default class DBDocuments {
             sections.forEach((section) => {
                 const entrySet = new Set();
                 const eventSet = new Set();
+                const mapSet = new Set();
 
                 const chapter = this.chapters.get(section.cid);
 
@@ -421,8 +423,16 @@ export default class DBDocuments {
                         }
                     });
 
+                // Filtra os mapas que possuem o ID correspondente à seção atual
+                maps
+                    .filter((map) => map.sid === section.sid)
+                    .forEach((map) => {
+                        // Adiciona o mapa ao conjunto
+                        mapSet.add(new MapAtlas(map));
+                    });
+
                 // Adiciona a categoria ao conjunto, incluindo suas entradas
-                sectionSet.add(new Section({ ...section, chapter: chapter, entries: entrySet, events: eventSet }));
+                sectionSet.add(new Section({ ...section, chapter: chapter, entries: entrySet, events: eventSet, maps: mapSet }));
             });
         } else throw new Error('Não foi possível criar o Set das categorias. O Set dos chapters deve ser criado antes do de sections.');
 

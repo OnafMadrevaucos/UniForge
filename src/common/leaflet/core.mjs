@@ -123,6 +123,11 @@ const lControl = {
     },
 
     /**
+     * Referência ao listener global do controle de sobreposições.
+     */
+    overlayDocumentClickHandler: null,
+
+    /**
     * LatLng onde o último clique no mapa ocorreu.
     * 
     * @type {L.LatLng|null}
@@ -180,10 +185,12 @@ const lControl = {
     /**
     * Inicializa o controle do Mapa com a imagem fornecida.
     * 
-    * @param {String} worldMapURL - URL da imagem do Mapa Mundi.
+    * @param {string} worldMapURL   - URL da imagem ou dos tiles do mapa.
+    * @param {string} [mid]         - Identificador do mapa a carregar.
+    * @param {number} [epoch]       - Época cujos elementos serão carregados.
     * @returns {L.Control} Retorna o controlador do mapa do Leaflet.
     */
-    init: await function (worldMapURL) {
+    init: await function (worldMapURL, mid = this.constants.DEFAULT_MID, epoch = uniforge.time.y.value) {
         if (!worldMapURL) {
             uniforge.ctrls.msgBox.showWarning('Nenhuma imagem de mapa foi informada. Informe um mapa padrão no painel de Configuração.');
             return null;
@@ -263,8 +270,7 @@ const lControl = {
         const mapType = uniforge.settings.get('leaflet.mapType');
 
         if (mapType === 'simple') {
-            const mainMapPath = uniforge.settings.get('leaflet.mainMap');
-            worldMap = L.imageOverlay(mainMapPath, bounds, { zIndex: 1 });
+            worldMap = L.imageOverlay(worldMapURL, bounds, { zIndex: 1 });
         } else if (mapType === 'tile') {
             worldMap = L.tileLayer(worldMapURL, {
                 bounds: tileBounds,
@@ -286,7 +292,7 @@ const lControl = {
         map.fitBounds(bounds, { animate: false });
 
         // Define o ID do mapa como o mapa padrão.
-        map.mid = lControl.constants.DEFAULT_MID; // Define o ID do mapa como o mapa padrão.
+        map.mid = mid; // Define o ID do mapa como o mapa padrão.
 
         // Configura os elementos do mapa.
         const mapElements = lControl.mapElements = _configureMapElements();
@@ -334,7 +340,7 @@ const lControl = {
             return `${areaInSquareKms.toFixed(2)} km²`;
         };
 
-        lControl.loadElements(map.mid, uniforge.time.y.value); // Carrega os elementos do mapa do banco de dados.
+        lControl.loadElements(map.mid, epoch); // Carrega os elementos do mapa do banco de dados.
 
         // Atualiza a escala inicialmente.
         scaleControl.update();
@@ -453,12 +459,14 @@ const lControl = {
                     list.classList.remove('hidden');
             });
 
-            // Fecha se clicar fora do controle
-            document.addEventListener('click', (e) => {
-                if (!container.contains(e.target)) {
+            // Fecha o controle quando houver um clique externo.
+            lControl.overlayDocumentClickHandler = (event) => {
+                if (!container.contains(event.target)) {
                     list.classList.add('hidden');
                 }
-            });
+            };
+
+            document.addEventListener('click', lControl.overlayDocumentClickHandler);
 
             return overlayLayerControl;
         }
@@ -514,7 +522,10 @@ const lControl = {
             map.on('popupclose', _onPopupClose);
 
             // Adicione um listener para o evento de clique do botão direito para remover o ultimo vertice de um polígono.
-            map.getContainer().addEventListener('contextmenu', _onElementContextMenu);
+            // Registra o listener e mantém sua referência para destruição.
+            map._uniforgeContextMenuHandler = _onElementContextMenu;
+
+            map.getContainer().addEventListener('contextmenu', map._uniforgeContextMenuHandler);
         }
 
         function _onUserMapClick(e) {
@@ -574,7 +585,7 @@ const lControl = {
 
                         // Cria o objeto de dados a ser adicionado ao banco de dados.
                         const data = {
-                            mid: lControl.constants.DEFAULT_MID,
+                            mid: map.mid,
                             epoch: uniforge.time.y.value,
                             type: layer.type,
                             icon: (layer instanceof L.Marker) ? layer.options.icon.options.iconUrl : layer.type,
@@ -961,6 +972,100 @@ const lControl = {
         }
 
         return lControl;
+    },
+
+
+
+    /**
+     * Destrói completamente a instância atual do mapa Leaflet.
+     *
+     * @returns {boolean} Indica se uma instância foi destruída.
+     */
+    destroy: function() {
+        const map = this.map;
+
+        if (!map) return false;
+
+        // Desativa a ferramenta de desenho atual.
+        if (utils.state.drawInstance) {
+            if (utils.state.drawInstance.enabled()) {
+                utils.state.drawInstance.disable();
+            }
+
+            utils.state.drawInstance = null;
+        }
+
+        // Encerra a edição da camada ativa.
+        const activeLayer =
+            map.getActiveLayer?.() ??
+            this.editCache?.layer ??
+            null;
+
+        if (activeLayer?.pm?.enabled()) {
+            activeLayer.pm.disable();
+        }
+
+        activeLayer?._icon?.classList.remove('editing');
+
+        // Remove o tooltip de medição.
+        utils.measurements.removeTooltip(map);
+
+        // Remove o listener global do controle de sobreposições.
+        if (this.overlayDocumentClickHandler) {
+            document.removeEventListener(
+                'click',
+                this.overlayDocumentClickHandler
+            );
+
+            this.overlayDocumentClickHandler = null;
+        }
+
+        // Remove o listener nativo do container do mapa.
+        if (map._uniforgeContextMenuHandler) {
+            map.getContainer().removeEventListener(
+                'contextmenu',
+                map._uniforgeContextMenuHandler
+            );
+        }
+
+        // Descarta a cache de edição da instância.
+        _editCache.delete(map);
+
+        // Fecha os painéis de ferramentas.
+        document.querySelectorAll('.map-objects-container.active')
+            .forEach(container => container.classList.remove('active'));
+
+        document.querySelector('.map-objects-edit-tip')
+            ?.classList.remove('active');
+
+        // Destrói o mapa, suas camadas e seus controles.
+        map.remove();
+
+        // Limpa as referências do controlador.
+        this.map = null;
+        this.mapElements = null;
+        this.overlay = null;
+        this.clickLatLang = null;
+
+        return true;
+    },
+
+
+    /**
+     * Recria completamente o mapa Leaflet.
+     *
+     * @async
+     * @param {string} worldMapURL - URL da imagem ou dos tiles do mapa.
+     * @param {string} [mid] - Identificador do mapa a carregar.
+     * @param {number} [epoch] - Época cujos elementos serão carregados.
+     * @returns {Promise<Object|null>} Controlador do mapa inicializado.
+    */
+    reload: async function (worldMapURL, mid = this.constants.DEFAULT_MID, epoch = uniforge.time.y.value) {
+        // Destrói a instância anterior, se existir.
+        this.destroy();
+
+        // Inicializa uma nova instância.
+        return await this.init(worldMapURL, mid, epoch);
     },
 
     createPopup: function (layer) {

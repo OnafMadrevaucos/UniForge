@@ -5,17 +5,17 @@ import { randomID } from "./random.mjs";
  * Obtém os dados associados a um elemento HTML.
  * @param {HTMLElement} element  - O element do qual se deseja obter os dados.
  * @returns {Object}             - Os dados associados ao element.
- */
+*/
 export function getAsociatedData(element) {
     const store = globalThis.store;
 
     return store.get(element) ?? null;
 }
 /**
-        * Associa uma imagem a um elemento HTML.
-        * @param {HTMLElement} element  - O element que receberá os dados.
-        * @param {Object} data          - Dados a serem atrelados ao element.
-        */
+ * Associa uma imagem a um elemento HTML.
+ * @param {HTMLElement} element  - O element que receberá os dados.
+ * @param {Object} data          - Dados a serem atrelados ao element.
+*/
 export function associateData(element, data) {
     console.log(`UniForge | Associando um dado ao element '${element.name}'...`);
 
@@ -142,5 +142,17 @@ export async function bufferToImage(buffer, fileExt) {
         return imageURL;
     } else {
         return null;
+    }
+}
+
+/**
+ * Remove a imagem e libera sua URL temporária.
+ *
+ * @param {string} imageURL - URL temporária criada para a imagem.
+ * @returns {void}
+*/
+export function removeImage(imageURL) {
+    if (imageURL) {
+        URL.revokeObjectURL(imageURL);
     }
 }

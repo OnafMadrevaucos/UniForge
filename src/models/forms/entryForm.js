@@ -94,6 +94,12 @@ export default class EntryForm extends SidebarForm {
     this.hasFlavorEditor = true;
 
     /**
+     * O formulário possui editor de Texto de Legenda? (false por padrão)
+     * @type {boolean}
+     */
+    this.hasCaptionEditor = false;
+
+    /**
      * O formulário possui editor de Eventos? (true por padrão)
      * @type {boolean}
      */
@@ -394,6 +400,7 @@ export default class EntryForm extends SidebarForm {
     const entryTypeSelect = options.ignoreEntryType ? null : this.querySelector('#entryType');
 
     const flavorEditor = this.flavorEditor;
+    const captionEditor = this.captionEditor ?? null;
 
     const ignoreEditor = options.ignoreEditor ?? false;
 
@@ -435,6 +442,10 @@ export default class EntryForm extends SidebarForm {
         if (this.hasFlavorEditor)
           flavorEditor.mode.set('readonly');
 
+        // Não é a tela de Configurações, configura o editor de legenda para 'readonly'.
+        if (this.hasCaptionEditor)
+          captionEditor.mode.set('readonly');
+
         this._toggleSectionButtons(true);
 
         if (!ignoreEditor) mainEditor?.mode.set('readonly');
@@ -475,9 +486,13 @@ export default class EntryForm extends SidebarForm {
         // Exibe o botão de Cancelar.
         cancelButton.classList.remove('hidden');
 
-        // Não é a tela de Configurações, configura o editor de floreio para 'design'.
+        // Configura o editor de floreio para 'design'.
         if (this.hasFlavorEditor)
           flavorEditor.mode.set('design');
+
+        // Configura o editor de legenda para 'design'.
+        if (this.hasCaptionEditor)
+          captionEditor.mode.set('design');
 
         this._toggleSectionButtons(false, false);
 
@@ -519,6 +534,10 @@ export default class EntryForm extends SidebarForm {
         // Não é a tela de Configurações, configura o editor de floreio para 'design'.
         if (this.hasFlavorEditor)
           flavorEditor.mode.set('design');
+
+        // Configura o editor de legenda para 'design'.
+        if (this.hasCaptionEditor)
+          captionEditor.mode.set('design');
 
         this._toggleSectionButtons(false, false);
 
@@ -953,7 +972,7 @@ export default class EntryForm extends SidebarForm {
     newEntryButton.addEventListener('click', (event) => { this.onNewClick(event); });
     saveButton.addEventListener('click', (event) => { this.onSaveClick(event); });
 
-    if(newFieldButton) newFieldButton.addEventListener('click', (event) => { this.onNewFieldClick(event); });
+    if (newFieldButton) newFieldButton.addEventListener('click', (event) => { this.onNewFieldClick(event); });
 
     entriesList.forEach(item => {
       const deleteIcon = item.querySelector('.remove-button');
@@ -1396,7 +1415,7 @@ export default class EntryForm extends SidebarForm {
 
         // Verifica se o item já existe no banco de dados.
         if (this.isUpdate) await this._updateEntry(data);
-        else await this._addEntry(data);
+        else await this._addMap(data);
 
         // Finaliza a transação de salvamento.
         await uniforge.db.commitTransaction();
@@ -1486,22 +1505,24 @@ export default class EntryForm extends SidebarForm {
         ext: entry.ext
       };
 
-      const entryType = this.querySelector('#entryType');
-      entryType.value = Number(entryData.etid);
+      if (this.type !== 'maps') {
+        const entryType = this.querySelector('#entryType');
+        entryType.value = Number(entryData.etid);
 
-      this.configureDatePickers(null);
+        this.configureDatePickers(null);
 
-      this.flavorEditor = entryData.flavor;
+        this.flavorEditor = entryData.flavor;
 
-      this.#events = {};
-      const events = entryData.events.toArray();
+        this.#events = {};
+        const events = entryData.events.toArray();
 
-      events.forEach(event => {
-        event.dbAction = '-';
+        events.forEach(event => {
+          event.dbAction = '-';
 
-        this.#events[event.evid] = event;
-      });
-      this._buildEventListItems();
+          this.#events[event.evid] = event;
+        });
+        this._buildEventListItems();
+      }
 
       // Armazena os dados da entrada atual.
       this.document = entry;
@@ -1528,7 +1549,7 @@ export default class EntryForm extends SidebarForm {
           titleInput.disabled = false;
 
           if (typeof (fieldData.value) === 'string') {
-            typeSelect.value = 'text';           
+            typeSelect.value = 'text';
 
             const textarea = li.querySelector('.infoview-item-bottom.text textarea');
             textarea.value = fieldData.value;
@@ -1538,7 +1559,7 @@ export default class EntryForm extends SidebarForm {
           else if (fieldData.value instanceof Object) {
             const infodataList = infoviewList.querySelector(`.infoview-item-bottom ul.infodata-list[data-field-id=${fieldId}]`);
 
-            typeSelect.value = 'list';  
+            typeSelect.value = 'list';
 
             Object.entries(fieldData.value).forEach(item => {
               const itemId = item[0];
@@ -1974,7 +1995,7 @@ export default class EntryForm extends SidebarForm {
     const section = uniforge.doc[this.docTag].get(sectionId);
     const type = section.chapterType;
 
-    if (!type) return;
+    if (!type || this.type === 'maps') return;
 
     const entryTypeSelect = this.querySelector('#entryType');
     const entryTypeOptions = entryTypeSelect.options;
@@ -2034,7 +2055,7 @@ export default class EntryForm extends SidebarForm {
      * 
      * @returns {Promise<void>} - Não retorna valor, mas exibe uma mensagem de sucesso ao concluir.
     */
-  async _addEntry(data) {
+  async _addMap(data) {
     let result = await this.db.addEntry(data);
     data.eid = result.addedId;
 

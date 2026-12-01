@@ -78,7 +78,7 @@ async function main() {
     }
 
     // Construa o espelho local dos documentos do Banco de Dados.
-    await rebuildDocs();
+    await _rebuildDocs();
 
     // Injete as URLs padrões do sistema na variável global do UniForge.
     await configureURLs();
@@ -697,7 +697,15 @@ async function main() {
              * @async
              * @returns {Promise<void>}
             */
-            rebuildDocs: rebuildDocs,
+            rebuildDocs: _rebuildDocs,
+
+            /**
+             * Recarrega o controle do Leaflet, destruindo-o e recriando-o com base nos dados atuais.
+             * 
+             * @async
+             * @returns {Promise<void>}
+             */
+            reloadLeaflet: _reloadLeaflet
         });
 
         // Inicializa as propriedades globais do objeto uniforge.
@@ -730,9 +738,9 @@ async function main() {
     }
 
     function configureHooks() {
-        registerHook('beforeRender', async () => { await rebuildDocs(); });
-        registerHook('simpleEntryFormClosed', async () => { await rebuildDocs(); });
-        registerHook('documentsChanged', async (document) => { await rebuildDocs(document); });
+        registerHook('beforeRender', async () => { await _rebuildDocs(); });
+        registerHook('simpleEntryFormClosed', async () => { await _rebuildDocs(); });
+        registerHook('documentsChanged', async (document) => { await _rebuildDocs(document); });
 
         registerHook('styleLoaded', async () => { await _loadStyle(); });
         registerHook('styleChanged', async () => { await _refreshStyle(); });
@@ -1470,28 +1478,6 @@ function parseBody() {
 }
 
 /**
- * Recria o conjunto de dados (Set) baseado nos dados atuais do banco de dados.
- * 
- * @param {string} [document=null] - Nome do documento que foi alterado, caso aplicável. Se não for fornecido, o conjunto de dados será reconstruído com base em todos os documentos.
- * 
- * @async
- * @returns {Promise<void>}
-*/
-async function rebuildDocs(document = null) {
-    const builded = uniforge.settings.get('db.builded');
-
-    if (builded) {
-        uniforge.log.info(`Recriando${document ? ` conjunto de dados (${document})` : ' TODO o conjunto de dados'}.`);
-        const data = await DBDocuments.UniForgeData();
-        uniforge.doc = new DBDocuments(data);
-
-        return uniforge.doc;
-    }
-
-    return null;
-}
-
-/**
  * Função para criar um elemento com classes e atributos.
  * 
  * @param {string} tag 
@@ -1536,6 +1522,55 @@ function calculateZoomForTileScaleSimple(desiredTileScale) {
  * FUNÇÕES DE CONTROLE INTERNO DA PÁGINA 
  * ------------------------------------------------------------------
  * */
+
+/**
+ * Recria o conjunto de dados (Set) baseado nos dados atuais do banco de dados.
+ * 
+ * @param {string} [document=null] - Nome do documento que foi alterado, caso aplicável. Se não for fornecido, o conjunto de dados será reconstruído com base em todos os documentos.
+ * 
+ * @async
+ * @returns {Promise<void>}
+*/
+async function _rebuildDocs(document = null) {
+    const builded = uniforge.settings.get('db.builded');
+
+    if (builded) {
+        uniforge.log.info(`Recriando${document ? ` conjunto de dados (${document})` : ' TODO o conjunto de dados'}.`);
+        const data = await DBDocuments.UniForgeData();
+        uniforge.doc = new DBDocuments(data);
+
+        return uniforge.doc;
+    }
+
+    return null;
+}
+
+/**
+ * Recarrega completamente o mapa Leaflet utilizando
+ * as configurações atualmente armazenadas no UniForge.
+ *
+ * @async
+ * @param {string} mid - ID do mapa a ser recarregado.
+ * @param {number} [epoch] - Época cujos elementos serão carregados.
+ * @returns {Promise<Object>} Controlador do mapa inicializado.
+*/
+async function _reloadLeaflet(mid = uniforge.constants.leaflet.DEFAULT_MID, epoch = uniforge.time.y.value) {
+    const map = uniforge.doc.maps.get(mid);
+    if(!map) throw new Error(`O mapa com ID '${mid}' não foi encontrado.`);
+
+    const mapURL = await uniforge.utils.blobToImage(map.img, map.ext);
+
+    if(!mapURL) throw new Error(`Não foi possível carregar a imagem do mapa com ID '${mid}'.`);
+
+    // Recarrega o controlador do Leaflet.
+    lControl.reload(mapURL, mid, epoch);
+
+    // Inicializa novamente o mapa e seus estilos.
+    await main.configureLeaflet();
+
+    return uniforge.ctrls.leaflet;
+}
+
 /**
  * Renderiza um formulário baseado em um ID de template
  * e o exibe na tela.

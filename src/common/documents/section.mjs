@@ -28,6 +28,7 @@ export default class Section extends BaseDocument {
     get hasLineage() { return this.data.chapterhasLineage; }
     get entries() { return this.data.entries; }
     get events() { return this.data.events; }
+    get maps() { return this.data.maps; }
 
     set title(value) { this.data.title = value; }
     set htmlString(value) { this.data.htmlString = value; }

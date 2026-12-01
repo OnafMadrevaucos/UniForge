@@ -296,8 +296,8 @@ export default class EntityForm extends EntryForm {
      * 
      * @returns {Promise<void>} - Não retorna valor, mas exibe uma mensagem de sucesso ao concluir.
     */
-  async _addEntry(data) {
-    super._addEntry(data);
+  async _addMap(data) {
+    super._addMap(data);
 
     data.ltid = this.manager.Tree.ltid;
     const nodes = this.manager.Tree.nodes;

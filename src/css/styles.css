@@ -4749,6 +4749,7 @@ hr.divider {
     max-height: 75vh;
     border-radius: var(--default-border-radius);
     margin-top: 5px;
+    z-index: 9999;
 }
 
 .atlas .content .img-container img {

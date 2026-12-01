@@ -39,6 +39,7 @@ const utils = {
     imageToBlob: utilsEsm.images.imageToBlob,
     bufferToBlob: utilsEsm.images.bufferToBlob,
     bufferToImage: utilsEsm.images.bufferToImage,
+    removeImage: utilsEsm.images.removeImage,
     deepClone: utilsEsm.collection.deepClone,
     duplicate: utilsEsm.collection.duplicate,
     diffObject: utilsEsm.collection.diffObject,
