@@ -19,6 +19,19 @@ export default class TutorialDialog extends BaseDialog {
     }
 
     /* ---------------------------------------------------------------------------------------------------------------- */
+    // PREPARAÇÃO DE DADOS
+
+    /**
+     * Prepara os dados do diálogo e configura o diálogo com os dados preparados.
+     * 
+     * @async
+     * @inheritdoc
+    */
+    async prepareData() {
+        this.data.images = uniforge.images.tutorial;
+    }
+
+    /* ---------------------------------------------------------------------------------------------------------------- */
     // CONTROLE DE EVENTOS
 
     /**

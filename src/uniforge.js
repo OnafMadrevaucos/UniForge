@@ -65,7 +65,7 @@ async function main() {
     try {
         await verifyDatabase();
 
-        await verifyWorld();
+        while(await verifyWorld());
     } catch (error) {
         // Registra que a verificação do Mundo não foi concluída com sucesso.
         uniforge.settings.set('app.defaultWorld', null);
@@ -105,11 +105,15 @@ async function main() {
 
     activateMainListeners();
 
-
+    // DEBUG: Garantir que a tela de Tutorial sempre seja exibida.
     uniforge.settings.set('app.showTutorial', true);
 
+    // Verifica se a tela de Tutorial deve ser exibida.
     if (uniforge.settings.get('app.showTutorial') || uniforge.settings.get('app.showTutorial') == undefined) {
+        // Exibe a tela e espera pelo resultado.
         let result = await TutorialDialog.configDialog();
+        // Se o resultado for 'true', significa que o Usuário não quer que a tela seja exibida novamente.
+        // Registre nas configurações essa preferência.
         if (result === true) uniforge.settings.set('app.showTutorial', false);
         else if (result == undefined || result == null) uniforge.settings.set('app.showTutorial', true);
     }
@@ -174,9 +178,17 @@ async function main() {
         else {
             let world = await uniforge.db.getWorld(defaultWID);
 
+            if(!world) {
+                // Salva o identificador do Mundo padrão no sistema.
+                uniforge.settings.set('app.defaultWorld', null);
+                return true;
+            }
+
             // Armazena localmente os dados do Mundo para consulta rápida.
             uniforge.world = Object.freeze(new World(world));
         }
+
+        return false;
     }
 
     function verifyHotkeys() {
