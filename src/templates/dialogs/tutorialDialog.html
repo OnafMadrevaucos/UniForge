@@ -140,7 +140,7 @@
                 </p>
                 <h2>Criando um Capítulo</h2>
                 <figure intent="left">
-                    <img src="{{images.chapterA}}" alt="" width="405" height="525" />
+                    <img src="{{images.chapterA}}" alt="" />
                     <figcaption>Imagem 1 - Criando um Capítulo</figcaption>
                 </figure>
                 <p>
@@ -177,7 +177,7 @@
                     neste Capítulo.
                 </p>
                 <figure intent="right">
-                    <img src="{{images.chapterB}}" alt="" width="405" height="525" />
+                    <img src="{{images.chapterB}}" alt="" />
                     <figcaption>Imagem 2 - Tela de Criação de Capítulo</figcaption>
                 </figure>
                 <h3>Tipos de Capítulos</h3>
@@ -241,7 +241,7 @@
             <section>
                 <h3>Criando uma Seção</h3>
                 <figure intent="left">
-                    <img src="{{images.sectionA}}" alt="" width="405" height="525" />
+                    <img src="{{images.sectionA}}" alt="" />
                     <figcaption>Imagem 3 - Tela de Criação de Seção</figcaption>
                 </figure>
                 <p>
@@ -306,7 +306,7 @@
                     criadas para os Capítulos daquele Tomo. Cada Entrada é registrada internamente em uma Seção.
                 </p>
                 <figure intent="left">
-                    <img src="{{images.entryB}}" alt="" width="405" height="525" />
+                    <img src="{{images.entryB}}" alt="" />
                     <figcaption>Imagem 4 - Entrada Preenchida</figcaption>
                 </figure>
                 <p>
@@ -359,11 +359,11 @@
                     </li>
                 </ul>
                 <figure intent="left">
-                    <img src="{{images.entryC}}" alt="" width="405" height="525" />
+                    <img src="{{images.entryC}}" alt="" />
                     <figcaption>Imagem 5 - Quadro de Informações preenchido</figcaption>
                 </figure>
                 <figure intent="right">
-                    <img src="{{images.codexA}}" alt="" width="405" height="525" />
+                    <img src="{{images.codexA}}" alt="" />
                     <figcaption>Imagem 6 - Exemplo de Quadro de Informação no Códice</figcaption>
                 </figure>
                 <p>
@@ -374,6 +374,38 @@
                     uma informação que mereça uma Entrada para si ou que, até mesmo, já faz parte da Entrada, mas que
                     mereça algum
                     destaque.
+                </p>
+            </section>
+            <section>
+                <h2>Eventos</h2>
+                <p>
+                    As Entradas do tipo Temporal possuem a opção de criar Eventos. Um Evento é um registro que possui
+                    uma data
+                    associada a ele, permitindo que você organize os Eventos de cada Entrada de forma cronológica.
+                    Dessa forma, você poderá criar diversas Linhas do Tempo de maneira livre e criativa, permitindo que
+                    você visualize a história de seu Mundo sob diferentes pontos de vista.
+                </p>
+                <figure intent="right">
+                    <img src="{{images.entryD}}" alt="" />
+                    <figcaption>Imagem 7 - Exemplo da Aba de Eventos</figcaption>
+                </figure>
+                <p>
+                    Toda Entrada que permita a criação de Eventos terá uma aba específica para a criação de Eventos.
+                    Nela, você poderá criar Eventos que farão parte de um Calendário determinado (veja "Calendários"
+                    na seção de Linhas do Tempo) e terão duas datas atribuidas a ele, uma data inicial e outra data
+                    final.
+                    A data inicial é obrigatória, enquanto a data final é opcional. Além disso, os Eventos também
+                    possuem
+                    um título e uma descrição breve, permitindo que você descreva o Evento de forma resumida.
+                </p>
+                <h3>Criando um Evento</h3>
+                <p>
+                    Para criar um Evento, basta clicar no botão "Novo Evento" na aba de Eventos da Entrada. Isso abrirá
+                    a tela de criação de Eventos, onde você poderá preencher os campos de título, descrição, data
+                    inicial e data final. Lembre-se de que a data inicial é obrigatória, enquanto a data final é
+                    opcional. Além disso, não é possível que a data final seja anterior à data inicial, caso isso
+                    aconteça,
+                    o UniForge não permitirá que você salve o Evento.
                 </p>
             </section>
         </div>
@@ -398,8 +430,8 @@
             <section>
                 <h2>Criando um Linha do Tempo</h2>
                 <figure intent="right">
-                    <img src="{{images.timelineA}}" alt="" width="405" height="525" />
-                    <figcaption>Imagem 7 - Ferramenta de Criação de Linha do Tempo</figcaption>
+                    <img src="{{images.timelineA}}" alt="" />
+                    <figcaption>Imagem 8 - Ferramenta de Criação de Linha do Tempo</figcaption>
                 </figure>
                 <p>
                     Uma Linha do Tempo utiliza dos Eventos das Entradas para organizar a história de seu Mundo. No
@@ -424,7 +456,7 @@
                 <p>
                     Qualquer alteração na Linha do Tempo é refletida imediatamente na tela de visualização da Linha do
                     Tempo, permitindo que você visualize as alterações em tempo real.
-                </p>                
+                </p>
             </section>
             <section>
                 <h2>Calendários</h2>
@@ -433,10 +465,6 @@
                     Mundo de acordo com suas necessidades. Cada Mundo possui seus próprios calendários, que podem ser
                     configurados na tela de Configurações na opção "Gerenciar Calendários".
                 </p>
-                <figure intent="left">
-                    <img src="{{images.calendarsA}}" alt="" width="405" height="525" />
-                    <figcaption>Imagem 8 - Tela de Criação de Calendários</figcaption>
-                </figure>
                 <p>
                     Um Calendário possui o seu nome. Além disso, você também poderá definir um prefixo aos anos do
                     calendário,
@@ -453,17 +481,102 @@
                     na Terra, né? Caso contrário, você poderia me emprestar o dragão? Mas é para um amigo, juro.
                 </p>
                 <p>
-                    Por padrão, apenas para gerantir o uso do sistema de Linhas do Tempo, o UniForge já possui o calendário
-                    gregoriano pré-definido, mas você poderá criar quantos calendários quiser para cada um de seus Mundos.
+                    Por padrão, apenas para gerantir o uso do sistema de Linhas do Tempo, o UniForge já possui o
+                    calendário
+                    gregoriano pré-definido, mas você poderá criar quantos calendários quiser para cada um de seus
+                    Mundos.
                 </p>
             </section>
-
         </div>
         <div id="mapsPanel" class="panel flexcol hidden">
+            <section>
 
+                <p>
+                    O UniForge possui um sistema que organiza os mapas de seu Mundo em dois tipos: imagem simples e
+                    imagens segmentadas (tiles). A primeira opção consiste em uma imagem única, que é útil para
+                    representar mapas menores (com menos detalhes). A segunda opção, ideal para mapas maiores (de
+                    continentes ou mundos inteiros), utiliza da biblioteca nativa de segmentação para organizar o mapa
+                    em tiles,
+                    permitindo que você navegue pelo mapa de forma mais fluida, mantendo os detalhes de imagens maiores.
+                </p>
+                <figure intent="left">
+                    <img src="{{images.mapsA}}" alt="" />
+                    <figcaption>Imagem 9 - Tela de Gerenciamento do Atlas</figcaption>
+                </figure>
+                <h3>Criando um Mapa</h3>
+                <p>
+                    Os Mapas são criados da mesma forma que uma Entrada, com a diferença de que a tela possui um botão
+                    extra
+                    para carregar a imagem do Mapa na tela principal de trabalho.
+                </p>                
+                <p>
+                    Sempre que um novo Mapa foi criado, será
+                    necessário que você escolha o tipo do Mapa: simples ou segmentado. Mapas segmentados deverão ter os
+                    seus segmentos
+                    armazenado no diretório padrão do sistema (por padrão "data/maps"). A ferramanta de segmentação
+                    interna sempre
+                    terá como destino o diretório padrão, mas caso deseje utilizar uma ferramenta de segmentação
+                    externa, organize
+                    os segmentos para ter na pasta raíz a imagem original e um arquivo de metadados (em JSON).
+                </p>
+            </section>
         </div>
         <div id="epochPanel" class="panel flexcol hidden">
-
+            <section>
+                <p>
+                    As Eras são uma ferramenta que permite relacionar os Eventos das Entradas do Mundo com um ano
+                    específico
+                    e uma posição no Mapa. Dessa forma, você poderá ter uma visão espacial da história de seu Mundo,
+                    permitindo
+                    a implementação de um componente geográfico para o seu Mundo.
+                </p>
+                <p>
+                    Elas não podem ser criadas diretamente, representando apenas um ano do Calendário padrão. Uma Era
+                    exibe todos
+                    os elementos de Mapa que estejam atrelados a um Evento que tenha em sua data inicial o ano atual da
+                    Era e que
+                    esteja atrelado ao Mapa atualmente carregado.
+                </p>
+            </section>
+            <section>
+                <h3>Criando um Elemento de Mapa</h3>
+                <figure intent="right">
+                    <img src="{{images.epochC}}" alt="" />
+                    <figcaption>Imagem 10 - Ferramenta de Vínculo de Eventos</figcaption>
+                </figure>
+                <p>
+                    Um elemento de Mapa é o registro que permite que você relacione um Evento a um ponto específico do
+                    Mapa. Ele pode
+                    ser de 4 (quatro) tipos: Ponto, Linha, Polígono e Área. Cada um deles possui uma forma diferente de
+                    ser criado, mas todos eles
+                    possuem em comum a necessidade de um Evento. Afinal, um elemento de Mapa representa uma batalha
+                    histórica, um evento
+                    arcano mortal, uma invasão de um exército bárbaro ou qualquer outro evento que você queira
+                    representar em seu Mapa.
+                </p>
+                <p>
+                    Independente do tipo do Elemento do Mapa, você sempre terá acesso a uma ferramenta para manipular o
+                    estilo do Elemento.
+                    Para o caso de polígonos (que incluem polígonos irregulares, círculos e retângulos), você poderá
+                    definir
+                    a cor de preenchimento, bem como a opacidade do
+                    preenchimento e se ele
+                    terá contorno ou não. Para os marcadores é possível definir apenas o ícone e sua cor.
+                </p>
+                <p>
+                    Após escolher o estilo do Elemento, você deverá escolher o registro que será vinculado a ele. Na
+                    tela, todos os registros do
+                    tipo Material
+                    do UniForge serão exibidos para seleção. No caso dos Eventos, apenas aqueles que tenham a data
+                    inicial correspondente ao
+                    ano atual da Era serão exibidos. O restante dos registros serão vínculado apenas ao ano da Era e à
+                    sua posição no Mapa.
+                </p>
+                <p>
+                    Após o vínculo definido, o Elemento de Mapa será criado, já sendo exibido automaticamente no Mapa.
+                    Clicar em um elemento permite exibir o título e o texto de floreio do registro vinculado a ele.
+                </p>
+            </section>
         </div>
     </div>
     <div class="footer flexrow">
