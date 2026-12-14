@@ -2722,13 +2722,14 @@ button.disabled:hover {
 
 .tutorial-dialog .content section figure {
     width: auto;
+    min-height: 325px;
     max-height: 350px;
     padding: 5px;
 }
 
 .tutorial-dialog .content section figure img {
     border-radius: var(--default-border-radius);
-
+    min-height: 325px;
     height: var(--fill-height);
     max-height: 350px;
 
@@ -2746,7 +2747,7 @@ button.disabled:hover {
     width: fit-content;
     max-width: 45%;
     margin-top: 0.5em;
-    margin-bottom: 0.5em;
+    margin-bottom: 1.5em;
 }
 
 .tutorial-dialog .content section figure[intent="left"],
@@ -4987,11 +4988,15 @@ hr.divider {
     padding: 5px;
 }
 
+.calendars .data-complex.main .footer:has(.buttons) {
+    height: fit-content;
+}
 .calendars .data-complex.main .footer button.new-entry {
     flex: fit-content;
 }
 
-.calendars .calendar-manager {
+.calendars div.calendar-manager {
+    height: 100%;
     width: var(--fill-width);
 }
 
